@@ -1,5 +1,10 @@
 # CineTrekker Android — Engineering Changelog
 
+## v1.1.8 — Unreleased
+
+### Fixed
+- Repaired the Android adaptive launcher icons. Their foreground resources pointed back to the launcher icons themselves, so Android 8+ launchers could fall back to the generic Android placeholder. The adaptive icons now use the existing CineTrekker CT artwork.
+
 ## v1.1.7 — Published 2026-12-14
 
 ### Android build-toolchain compatibility

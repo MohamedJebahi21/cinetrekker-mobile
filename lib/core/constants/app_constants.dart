@@ -1,8 +1,8 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appVersion = '1.1.7';
-  static const int buildNumber = 10;
+  static const String appVersion = '1.1.8';
+  static const int buildNumber = 11;
   static const String fullVersion = 'Version $appVersion (build $buildNumber)';
   static const String versionDisplay = 'v$appVersion';
 
