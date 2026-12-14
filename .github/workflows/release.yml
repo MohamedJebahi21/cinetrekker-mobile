@@ -26,20 +26,40 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.x"
+          flutter-version: "3.50.3"
           channel: stable
           cache: true
 
-      - name: Decode keystore
+      - name: Validate and configure Android release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/cinetrekker-upload-key.jks
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEY_STORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required Android release signing secret: ${name}"
+              exit 1
+            fi
+          done
 
-      - name: Create key.properties
-        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/cinetrekker-upload-key.jks
+          if [[ ! -s android/cinetrekker-upload-key.jks ]]; then
+            echo "::error::Decoded Android release keystore is empty."
+            exit 1
+          fi
+
+          keytool -list \
+            -keystore android/cinetrekker-upload-key.jks \
+            -storepass:env KEY_STORE_PASSWORD \
+            -alias "$KEY_ALIAS" >/dev/null
+
           cat > android/key.properties <<EOF
-          storePassword=${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
+          storePassword=$KEY_STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
           storeFile=../cinetrekker-upload-key.jks
           EOF
 

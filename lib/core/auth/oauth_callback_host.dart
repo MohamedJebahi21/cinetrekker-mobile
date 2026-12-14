@@ -57,7 +57,8 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
 
   Future<void> _handleUri(Uri uri) async {
     final isCustomScheme = uri.scheme == 'cinetrekker';
-    final isHttpsScheme = (uri.scheme == 'https' || uri.scheme == 'http') &&
+    final isHttpsScheme =
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
         (uri.host == 'cinetrekker.vercel.app' || uri.host == 'cinetrekker.com');
 
     if (!isCustomScheme && !isHttpsScheme) return;
@@ -79,6 +80,26 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
             reason: 'OAuth callback failure',
           );
         }
+      } else if (uri.path == '/reset') {
+        var recoveryReady = false;
+        try {
+          await ref
+              .read(authControllerProvider.notifier)
+              .completePasswordRecovery(uri);
+          recoveryReady = true;
+        } catch (error, stackTrace) {
+          if (kDebugMode) {
+            debugPrint('[OAuthCallbackHost] Password recovery failed: $error');
+          }
+          CrashReportingService.instance.recordError(
+            error,
+            stackTrace,
+            reason: 'Password recovery callback failure',
+          );
+        }
+        ref
+            .read(appRouterProvider)
+            .go(recoveryReady ? '/auth/reset?flow=update' : '/auth/reset');
       }
       return;
     }

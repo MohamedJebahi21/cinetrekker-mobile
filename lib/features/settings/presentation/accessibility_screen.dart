@@ -387,7 +387,7 @@ class AccessibilityScreen extends ConsumerWidget {
                 _FeatureRow(
                   icon: Icons.keyboard_alt_outlined,
                   text:
-                      'Controls use standard Android semantics and keyboard focus behavior.',
+                      'Controls use platform screen reader semantics and keyboard focus behavior.',
                 ),
                 _FeatureRow(
                   icon: Icons.image_outlined,

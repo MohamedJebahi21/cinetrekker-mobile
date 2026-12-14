@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,16 +236,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   theme: theme,
                   icon: Icons.data_object_rounded,
                   title: 'JSON full backup',
-                  description: 'A readable snapshot of your profile, library, TV progress, collections and settings.',
+                  description:
+                      'A readable snapshot of your profile, library, TV progress, collections and settings.',
                   action: FilledButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetCtx);
                       try {
-                        await exportService.exportAndShareJson(payload: payload);
+                        await exportService.exportAndShareJson(
+                          payload: payload,
+                        );
                       } catch (error) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('JSON export failed: $error')),
+                            SnackBar(
+                              content: Text('JSON export failed: $error'),
+                            ),
                           );
                         }
                       }
@@ -260,7 +266,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('JSON copied to clipboard.')),
+                          const SnackBar(
+                            content: Text('JSON copied to clipboard.'),
+                          ),
                         );
                       }
                     },
@@ -273,7 +281,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   theme: theme,
                   icon: Icons.table_chart_rounded,
                   title: 'CSV library export',
-                  description: 'Separate watched and watchlist CSV files. Includes ${watched.length} watched and ${watchlist.length} watchlist entries.',
+                  description:
+                      'Separate watched and watchlist CSV files. Includes ${watched.length} watched and ${watchlist.length} watchlist entries.',
                   action: FilledButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetCtx);
@@ -285,7 +294,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       } catch (error) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('CSV export failed: $error')),
+                            SnackBar(
+                              content: Text('CSV export failed: $error'),
+                            ),
                           );
                         }
                       }
@@ -322,22 +333,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.45,
+        ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Icon(icon, color: theme.colorScheme.primary, size: 21),
-            const SizedBox(width: 9),
-            Expanded(child: Text(title, style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700))),
-          ]),
+          Row(
+            children: [
+              Icon(icon, color: theme.colorScheme.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 5),
-          Text(description, style: GoogleFonts.dmSans(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            description,
+            style: GoogleFonts.dmSans(
+              fontSize: 12,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 4, children: [action, if (trailing != null) trailing]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [action, if (trailing != null) trailing],
+          ),
         ],
       ),
     );
@@ -352,49 +382,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final canDelete = isGuest || confirmationInput.trim().toUpperCase() == 'DELETE';
+          final canDelete =
+              isGuest || confirmationInput.trim().toUpperCase() == 'DELETE';
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(isGuest ? 'Clear local data?' : 'Delete account data?',
-              style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Text(
+              isGuest ? 'Clear local data?' : 'Delete account data?',
+              style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(isGuest
-                    ? 'This clears locally stored library data and preferences on this device.'
-                    : 'This permanently deletes your CineTrekker profile and associated library/social records, then signs you out. This does not delete your Supabase sign-in identity.',
-                    style: GoogleFonts.dmSans(fontSize: 13)),
+                  Text(
+                    isGuest
+                        ? 'This clears locally stored library data and preferences on this device.'
+                        : 'This permanently deletes your CineTrekker profile and associated library/social records, then signs you out. This does not delete your Supabase sign-in identity.',
+                    style: GoogleFonts.dmSans(fontSize: 13),
+                  ),
                   if (!isGuest) ...[
                     const SizedBox(height: 12),
                     _deletionBullet('Profile and personal library data'),
                     _deletionBullet('Collections and TV tracking records'),
                     _deletionBullet('Comments, likes and social relationships'),
                     const SizedBox(height: 16),
-                    Text('Type DELETE to confirm:', style: GoogleFonts.dmSans(
-                      fontWeight: FontWeight.w700, color: theme.colorScheme.error)),
+                    Text(
+                      'Type DELETE to confirm:',
+                      style: GoogleFonts.dmSans(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       autofocus: true,
-                      decoration: const InputDecoration(hintText: 'DELETE', border: OutlineInputBorder()),
-                      onChanged: (value) => setDialogState(() => confirmationInput = value),
+                      decoration: const InputDecoration(
+                        hintText: 'DELETE',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (value) =>
+                          setDialogState(() => confirmationInput = value),
                     ),
                   ],
                   const SizedBox(height: 12),
                   InkWell(
-                    onTap: () => launchUrl(Uri.parse('https://cinetrekker.vercel.app/privacy'), mode: LaunchMode.externalApplication),
-                    child: Text('For help deleting your sign-in account, see the privacy policy and contact options.',
-                      style: GoogleFonts.dmSans(fontSize: 12, color: theme.colorScheme.primary, decoration: TextDecoration.underline)),
+                    onTap: () => launchUrl(
+                      Uri.parse('https://cinetrekker.vercel.app/privacy'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(
+                      'For help deleting your sign-in account, see the privacy policy and contact options.',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 12,
+                        color: theme.colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx, false),
+                child: const Text('Cancel'),
+              ),
               FilledButton(
-                onPressed: canDelete ? () => Navigator.pop(dialogCtx, true) : null,
-                style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.error),
+                onPressed: canDelete
+                    ? () => Navigator.pop(dialogCtx, true)
+                    : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.error,
+                ),
                 child: Text(isGuest ? 'Clear device' : 'Delete app data'),
               ),
             ],
@@ -407,9 +469,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _deletionBullet(String text) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('• '), Expanded(child: Text(text, style: GoogleFonts.dmSans(fontSize: 12))),
-    ]),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('• '),
+        Expanded(child: Text(text, style: GoogleFonts.dmSans(fontSize: 12))),
+      ],
+    ),
   );
 
   Future<void> _deleteAccountData() async {
@@ -418,7 +484,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final session = ref.read(authControllerProvider).valueOrNull;
       final libraryRepo = ref.read(userLibraryRepositoryProvider);
       await libraryRepo.clearLocalData();
-      await ref.read(contentSafetyControllerProvider.notifier).clearPreferences();
+      await ref
+          .read(contentSafetyControllerProvider.notifier)
+          .clearPreferences();
       try {
         await LocalNotificationService.instance.cancelAllReminders();
       } catch (_) {}
@@ -433,17 +501,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await ref.read(authControllerProvider.notifier).signOut();
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(session == null ? 'Local device data cleared.' : 'Your CineTrekker app data was deleted. Sign-in account remains active.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            session == null
+                ? 'Local device data cleared.'
+                : 'Your CineTrekker app data was deleted. Sign-in account remains active.',
+          ),
+        ),
+      );
       if (session != null) {
         context.go('/auth');
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Deletion failed: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Deletion failed: $error')));
       }
     } finally {
       if (mounted) setState(() => _isDeletingData = false);
@@ -480,7 +554,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final notifier = ref.read(authControllerProvider.notifier);
     final themeNotifier = ref.read(themeControllerProvider.notifier);
     final textScaleNotifier = ref.read(textScaleControllerProvider.notifier);
-    final fontSizeScaleNotifier = ref.read(fontSizeScaleControllerProvider.notifier);
+    final fontSizeScaleNotifier = ref.read(
+      fontSizeScaleControllerProvider.notifier,
+    );
     final localeNotifier = ref.read(localeControllerProvider.notifier);
     final safetyNotifier = ref.read(contentSafetyControllerProvider.notifier);
     final profileState = ref.watch(profileControllerProvider);
@@ -672,68 +748,71 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             child: Row(
-              children: [
-                (CineTrekkerTextScaleStyle.system, 'System', 1.0),
-                (CineTrekkerTextScaleStyle.large, 'Large', 1.15),
-                (CineTrekkerTextScaleStyle.xLarge, 'Extra Large', 1.30),
-              ].map((entry) {
-                final style = entry.$1;
-                final label = entry.$2;
-                final targetScale = entry.$3;
-                final isActive = (fontSizeScale - targetScale).abs() < 0.03 ||
-                    (fontSizeScale == 1.0 && textScaleStyle == style);
+              children:
+                  [
+                    (CineTrekkerTextScaleStyle.system, 'System', 1.0),
+                    (CineTrekkerTextScaleStyle.large, 'Large', 1.15),
+                    (CineTrekkerTextScaleStyle.xLarge, 'Extra Large', 1.30),
+                  ].map((entry) {
+                    final style = entry.$1;
+                    final label = entry.$2;
+                    final targetScale = entry.$3;
+                    final isActive =
+                        (fontSizeScale - targetScale).abs() < 0.03 ||
+                        (fontSizeScale == 1.0 && textScaleStyle == style);
 
-                return Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: isActive,
-                    label: '$label font preset (${(targetScale * 100).round()}%)',
-                    child: GestureDetector(
-                      onTap: () {
-                        Haptics.toggleChange();
-                        textScaleNotifier.setScale(style);
-                        fontSizeScaleNotifier.setScale(targetScale);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? (isDark
-                                  ? theme.cardTheme.color
-                                  : Colors.white)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: isActive
-                              ? [
-                                  BoxShadow(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.08),
-                                    blurRadius: 2,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Center(
-                          child: Text(
-                            label,
-                            style: GoogleFonts.dmSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                    return Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: isActive,
+                        label:
+                            '$label font preset (${(targetScale * 100).round()}%)',
+                        child: GestureDetector(
+                          onTap: () {
+                            Haptics.toggleChange();
+                            textScaleNotifier.setScale(style);
+                            fontSizeScaleNotifier.setScale(targetScale);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
                               color: isActive
-                                  ? theme.colorScheme.onSurface
-                                  : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.55,
-                                    ),
+                                  ? (isDark
+                                        ? theme.cardTheme.color
+                                        : Colors.white)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: isActive
+                                  ? [
+                                      BoxShadow(
+                                        color: theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 2,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isActive
+                                      ? theme.colorScheme.onSurface
+                                      : theme.colorScheme.onSurface.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }).toList(),
+                    );
+                  }).toList(),
             ),
           ),
           const SizedBox(height: 12),
@@ -774,7 +853,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -792,7 +873,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             onTap: () {
                               Haptics.light();
                               fontSizeScaleNotifier.reset();
-                              textScaleNotifier.setScale(CineTrekkerTextScaleStyle.system);
+                              textScaleNotifier.setScale(
+                                CineTrekkerTextScaleStyle.system,
+                              );
                             },
                             child: Padding(
                               padding: const EdgeInsets.all(4),
@@ -815,8 +898,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Semantics(
                   label: 'Font size scale slider',
                   value: '${(fontSizeScale * 100).round()} percent',
-                  increasedValue: '${((fontSizeScale + 0.05).clamp(0.85, 1.30) * 100).round()} percent',
-                  decreasedValue: '${((fontSizeScale - 0.05).clamp(0.85, 1.30) * 100).round()} percent',
+                  increasedValue:
+                      '${((fontSizeScale + 0.05).clamp(0.85, 1.30) * 100).round()} percent',
+                  decreasedValue:
+                      '${((fontSizeScale - 0.05).clamp(0.85, 1.30) * 100).round()} percent',
                   child: Slider(
                     value: fontSizeScale.clamp(0.85, 1.30),
                     min: 0.85,
@@ -841,7 +926,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         '0.85× Compact',
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.50,
+                          ),
                         ),
                       ),
                       Text(
@@ -853,14 +940,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               : FontWeight.normal,
                           color: (fontSizeScale - 1.0).abs() < 0.02
                               ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                              : theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.50,
+                                ),
                         ),
                       ),
                       Text(
                         '1.30× Large',
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.50,
+                          ),
                         ),
                       ),
                     ],
@@ -873,26 +964,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
+                        ? theme.colorScheme.surfaceContainerHighest.withValues(
+                            alpha: 0.4,
+                          )
                         : theme.colorScheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
                     ),
                   ),
                   child: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      textScaler: TextScaler.linear(fontSizeScale),
-                    ),
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: TextScaler.linear(fontSizeScale)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withValues(alpha: 0.15),
+                                color: theme.colorScheme.primary.withValues(
+                                  alpha: 0.15,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -926,7 +1026,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           style: GoogleFonts.dmSans(
                             fontSize: 12,
                             height: 1.35,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.70),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.70,
+                            ),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -1072,7 +1174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'Schedules native Android notifications for upcoming tracked TV episodes.',
+                    'Schedules local notifications for upcoming tracked TV episodes.',
                     style: GoogleFonts.dmSans(fontSize: 12),
                   ),
                 ),
@@ -1094,11 +1196,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: const [
                         DropdownMenuItem(value: 0, child: Text('On day')),
                         DropdownMenuItem(value: 1, child: Text('1 day before')),
-                        DropdownMenuItem(value: 2, child: Text('2 days before')),
+                        DropdownMenuItem(
+                          value: 2,
+                          child: Text('2 days before'),
+                        ),
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          ref.read(episodeReminderControllerProvider.notifier).setLeadDays(value);
+                          ref
+                              .read(episodeReminderControllerProvider.notifier)
+                              .setLeadDays(value);
                         }
                       },
                     ),
@@ -1125,7 +1232,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          ref.read(episodeReminderControllerProvider.notifier).setReminderHour(value);
+                          ref
+                              .read(episodeReminderControllerProvider.notifier)
+                              .setReminderHour(value);
                         }
                       },
                     ),
@@ -1157,7 +1266,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           : '${reminderState.activeCount} scheduled alert${reminderState.activeCount == 1 ? '' : 's'}',
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
-                    trailing: Icon(Icons.notifications_active_rounded, color: theme.colorScheme.primary),
+                    trailing: Icon(
+                      Icons.notifications_active_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -1179,7 +1291,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Test notification sent to your notification tray.'),
+                              content: Text(
+                                'Test notification sent to your notification tray.',
+                              ),
                             ),
                           );
                         }
@@ -1253,10 +1367,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.15),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.15,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.3,
+                            ),
                           ),
                         ),
                         child: Text(
@@ -1272,195 +1390,231 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Status message
-                if (updateState.isChecking) ...[
-                  Row(
-                    children: [
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Checking for newer versions...',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 13,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ] else if (updateState.hasUpdate) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                if (defaultTargetPlatform == TargetPlatform.iOS)
+                  Text(
+                    'App updates are delivered through the App Store or TestFlight.',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 13,
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.65,
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  )
+                else ...[
+                  // Status message
+                  if (updateState.isChecking) ...[
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.system_update_alt_rounded,
-                              size: 16,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Version v${updateState.updateInfo?.latestVersion} is available!',
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator.adaptive(
+                            strokeWidth: 2,
+                          ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(width: 10),
                         Text(
-                          'A new update with fixes and improvements is available for download.',
+                          'Checking for newer versions...',
                           style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                            fontSize: 13,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ] else if (updateState.isUpToDate) ...[
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        size: 16,
-                        color: Colors.green,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          "You're on the latest release of CineTrekker.",
-                          style: GoogleFonts.dmSans(
-                            fontSize: 13,
-                            color: Colors.green.shade700,
+                  ] else if (updateState.hasUpdate) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.08,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.25,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ] else if (updateState.hasError) ...[
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 16,
-                        color: theme.colorScheme.error,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Could not check for updates. Tap to retry.',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 13,
-                            color: theme.colorScheme.error,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.system_update_alt_rounded,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Version v${updateState.updateInfo?.latestVersion} is available!',
+                                style: GoogleFonts.spaceGrotesk(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'A new update with fixes and improvements is available for download.',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.75,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ] else ...[
-                  Text(
-                    'Check GitHub releases for updates and new feature drops.',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 13,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
-                  ),
-                ],
-
-                const SizedBox(height: 14),
-
-                // Action buttons
-                Row(
-                  children: [
-                    if (updateState.hasUpdate) ...[
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () async {
-                            Haptics.medium();
-                            if (updateState.updateInfo?.apkDownloadUrl != null) {
-                              await updateNotifier.openDirectDownload();
-                            } else {
-                              await updateNotifier.openUpdatePage();
-                            }
-                          },
-                          icon: const Icon(Icons.download_rounded, size: 18),
-                          label: const Text('Update Now'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primary,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                  ] else if (updateState.isUpToDate) ...[
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: Colors.green,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "You're on the latest release of CineTrekker.",
+                            style: GoogleFonts.dmSans(
+                              fontSize: 13,
+                              color: Colors.green.shade700,
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: () => showAppUpdateModal(context, ref),
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      ],
+                    ),
+                  ] else if (updateState.hasError) ...[
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Could not check for updates. Tap to retry.',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 13,
+                              color: theme.colorScheme.error,
+                            ),
                           ),
                         ),
-                        child: const Text('Details'),
+                      ],
+                    ),
+                  ] else ...[
+                    Text(
+                      'Check GitHub releases for updates and new feature drops.',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.65,
+                        ),
                       ),
-                    ] else ...[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: updateState.isChecking
-                              ? null
-                              : () async {
-                                  Haptics.selection();
-                                  final info = await updateNotifier.checkForUpdates(isManual: true);
-                                  if (info != null && !info.hasUpdate && context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          "You're on the latest version (${AppConstants.versionDisplay}).",
-                                          style: GoogleFonts.dmSans(),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                          icon: updateState.isChecking
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.refresh_rounded, size: 18),
-                          label: Text(
-                            updateState.isChecking ? 'Checking...' : 'Check for updates',
-                            style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+
+                  const SizedBox(height: 14),
+
+                  // Action buttons
+                  Row(
+                    children: [
+                      if (updateState.hasUpdate) ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () async {
+                              Haptics.medium();
+                              if (updateState.updateInfo?.apkDownloadUrl !=
+                                  null) {
+                                await updateNotifier.openDirectDownload();
+                              } else {
+                                await updateNotifier.openUpdatePage();
+                              }
+                            },
+                            icon: const Icon(Icons.download_rounded, size: 18),
+                            label: const Text('Update Now'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: theme.colorScheme.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 10),
+                        OutlinedButton(
+                          onPressed: () => showAppUpdateModal(context, ref),
                           style: OutlinedButton.styleFrom(
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
+                          child: const Text('Details'),
                         ),
-                      ),
+                      ] else ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: updateState.isChecking
+                                ? null
+                                : () async {
+                                    Haptics.selection();
+                                    final info = await updateNotifier
+                                        .checkForUpdates(isManual: true);
+                                    if (info != null &&
+                                        !info.hasUpdate &&
+                                        context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            "You're on the latest version (${AppConstants.versionDisplay}).",
+                                            style: GoogleFonts.dmSans(),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                            icon: updateState.isChecking
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator.adaptive(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.refresh_rounded, size: 18),
+                            label: Text(
+                              updateState.isChecking
+                                  ? 'Checking...'
+                                  : 'Check for updates',
+                              style: GoogleFonts.dmSans(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1548,17 +1702,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: _isDeletingData ? null : _showDeleteAccountConfirmationDialog,
+                  onPressed: _isDeletingData
+                      ? null
+                      : _showDeleteAccountConfirmationDialog,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error.withValues(alpha: 0.12),
+                    backgroundColor: theme.colorScheme.error.withValues(
+                      alpha: 0.12,
+                    ),
                     foregroundColor: theme.colorScheme.error,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.3)),
+                      side: BorderSide(
+                        color: theme.colorScheme.error.withValues(alpha: 0.3),
+                      ),
                     ),
                   ),
                   icon: _isDeletingData
-                      ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator.adaptive(
+                            strokeWidth: 2,
+                          ),
+                        )
                       : const Icon(Icons.delete_outline_rounded, size: 18),
                   label: Text(
                     ref.watch(authControllerProvider).valueOrNull == null
@@ -1570,7 +1736,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'Deleting app data signs you out but does not remove your sign-in identity. Use the privacy-policy contact path to request sign-in identity deletion.',
-                  style: GoogleFonts.dmSans(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -1597,162 +1766,165 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 type: MaterialType.transparency,
                 child: Column(
                   children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _maturityRating,
-                    style: GoogleFonts.dmSans(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 14,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'Maturity rating',
-                      labelStyle: GoogleFonts.dmSans(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
+                    DropdownButtonFormField<String>(
+                      initialValue: _maturityRating,
+                      style: GoogleFonts.dmSans(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 14,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Maturity rating',
+                        labelStyle: GoogleFonts.dmSans(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.55,
+                          ),
                         ),
                       ),
+                      items: const [
+                        DropdownMenuItem(value: 'none', child: Text('None')),
+                        DropdownMenuItem(value: 'g', child: Text('G')),
+                        DropdownMenuItem(value: 'pg', child: Text('PG')),
+                        DropdownMenuItem(value: 'pg13', child: Text('PG-13')),
+                        DropdownMenuItem(value: 'r', child: Text('R')),
+                        DropdownMenuItem(value: 'nc17', child: Text('NC-17')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _maturityRating = value);
+                        }
+                      },
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'none', child: Text('None')),
-                      DropdownMenuItem(value: 'g', child: Text('G')),
-                      DropdownMenuItem(value: 'pg', child: Text('PG')),
-                      DropdownMenuItem(value: 'pg13', child: Text('PG-13')),
-                      DropdownMenuItem(value: 'r', child: Text('R')),
-                      DropdownMenuItem(value: 'nc17', child: Text('NC-17')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _maturityRating = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    value: _showAge,
-                    onChanged: (value) => setState(() => _showAge = value),
-                    activeThumbColor: theme.colorScheme.primary,
-                    title: Text(
-                      'Show age on profile',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface,
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      value: _showAge,
+                      onChanged: (value) => setState(() => _showAge = value),
+                      activeThumbColor: theme.colorScheme.primary,
+                      title: Text(
+                        'Show age on profile',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  SwitchListTile(
-                    value: _adultContentEnabled,
-                    onChanged: (value) =>
-                        setState(() => _adultContentEnabled = value),
-                    activeThumbColor: theme.colorScheme.primary,
-                    title: Text(
-                      'Allow adult content',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface,
+                    SwitchListTile(
+                      value: _adultContentEnabled,
+                      onChanged: (value) =>
+                          setState(() => _adultContentEnabled = value),
+                      activeThumbColor: theme.colorScheme.primary,
+                      title: Text(
+                        'Allow adult content',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  SwitchListTile(
-                    value: _strictFilteringEnabled,
-                    onChanged: (value) =>
-                        setState(() => _strictFilteringEnabled = value),
-                    activeThumbColor: theme.colorScheme.primary,
-                    title: Text(
-                      'Strict filtering',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface,
+                    SwitchListTile(
+                      value: _strictFilteringEnabled,
+                      onChanged: (value) =>
+                          setState(() => _strictFilteringEnabled = value),
+                      activeThumbColor: theme.colorScheme.primary,
+                      title: Text(
+                        'Strict filtering',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  SwitchListTile(
-                    value: _moderateFilteringEnabled,
-                    onChanged: (value) =>
-                        setState(() => _moderateFilteringEnabled = value),
-                    activeThumbColor: theme.colorScheme.primary,
-                    title: Text(
-                      'Moderate filtering',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface,
+                    SwitchListTile(
+                      value: _moderateFilteringEnabled,
+                      onChanged: (value) =>
+                          setState(() => _moderateFilteringEnabled = value),
+                      activeThumbColor: theme.colorScheme.primary,
+                      title: Text(
+                        'Moderate filtering',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: profileState.isLoading
-                          ? null
-                          : () async {
-                              final updatedSafety = CineTrekkerContentSafety(
-                                maturityRating: _maturityRating,
-                                showAge: _showAge,
-                                adultContentEnabled: _adultContentEnabled,
-                                strictFilteringEnabled: _strictFilteringEnabled,
-                                moderateFilteringEnabled:
-                                    _moderateFilteringEnabled,
-                              );
-
-                              await safetyNotifier.setPreferences(
-                                updatedSafety,
-                              );
-
-                              if (session != null) {
-                                final profile =
-                                    profileState.profile ??
-                                    UserProfileData(
-                                      userId: session.user.id,
-                                      displayName: null,
-                                      bio: null,
-                                      avatarUrl: session.user.avatarUrl,
-                                      isPublic: false,
-                                      showWatchlist: true,
-                                      showStats: true,
-                                      allowRecommendations: true,
-                                      showAge: false,
-                                      favoriteGenres: const <int>[],
-                                      favoriteTitles: const <String>[],
-                                      maturityRating: 'none',
-                                      adultContentEnabled: false,
-                                      strictFilteringEnabled: true,
-                                      moderateFilteringEnabled: false,
-                                      createdAt: null,
-                                      updatedAt: null,
-                                    );
-
-                                await profileNotifier.saveProfile(
-                                  profile.copyWith(
-                                    maturityRating: _maturityRating,
-                                    showAge: _showAge,
-                                    adultContentEnabled: _adultContentEnabled,
-                                    strictFilteringEnabled:
-                                        _strictFilteringEnabled,
-                                    moderateFilteringEnabled:
-                                        _moderateFilteringEnabled,
-                                  ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: profileState.isLoading
+                            ? null
+                            : () async {
+                                final updatedSafety = CineTrekkerContentSafety(
+                                  maturityRating: _maturityRating,
+                                  showAge: _showAge,
+                                  adultContentEnabled: _adultContentEnabled,
+                                  strictFilteringEnabled:
+                                      _strictFilteringEnabled,
+                                  moderateFilteringEnabled:
+                                      _moderateFilteringEnabled,
                                 );
-                              }
-                            },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+
+                                await safetyNotifier.setPreferences(
+                                  updatedSafety,
+                                );
+
+                                if (session != null) {
+                                  final profile =
+                                      profileState.profile ??
+                                      UserProfileData(
+                                        userId: session.user.id,
+                                        displayName: null,
+                                        bio: null,
+                                        avatarUrl: session.user.avatarUrl,
+                                        isPublic: false,
+                                        showWatchlist: true,
+                                        showStats: true,
+                                        allowRecommendations: true,
+                                        showAge: false,
+                                        favoriteGenres: const <int>[],
+                                        favoriteTitles: const <String>[],
+                                        maturityRating: 'none',
+                                        adultContentEnabled: false,
+                                        strictFilteringEnabled: true,
+                                        moderateFilteringEnabled: false,
+                                        createdAt: null,
+                                        updatedAt: null,
+                                      );
+
+                                  await profileNotifier.saveProfile(
+                                    profile.copyWith(
+                                      maturityRating: _maturityRating,
+                                      showAge: _showAge,
+                                      adultContentEnabled: _adultContentEnabled,
+                                      strictFilteringEnabled:
+                                          _strictFilteringEnabled,
+                                      moderateFilteringEnabled:
+                                          _moderateFilteringEnabled,
+                                    ),
+                                  );
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Save safety settings',
+                          style: GoogleFonts.dmSans(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                      child: Text(
-                        'Save safety settings',
-                        style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
-                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -21,6 +21,12 @@ class AuthController extends AsyncNotifier<CineTrekkerAuthSession?> {
   static const _storage = FlutterSecureStorage();
   static const _pkceVerifierKey = 'cinetrekker_oauth_code_verifier';
 
+  @visibleForTesting
+  static Map<String, String> parseCallbackValues(Uri uri) => <String, String>{
+    if (uri.fragment.isNotEmpty) ...Uri.splitQueryString(uri.fragment),
+    ...uri.queryParameters,
+  };
+
   Dio? _dioInstance;
 
   Dio get _dio {
@@ -131,10 +137,7 @@ class AuthController extends AsyncNotifier<CineTrekkerAuthSession?> {
 
   Future<void> completeOAuthCallback(Uri uri) async {
     await _run(() async {
-      final values = <String, String>{
-        if (uri.fragment.isNotEmpty) ...Uri.splitQueryString(uri.fragment),
-        ...uri.queryParameters,
-      };
+      final values = parseCallbackValues(uri);
 
       final code = values['code'];
       if (code != null && code.isNotEmpty) {
@@ -184,6 +187,67 @@ class AuthController extends AsyncNotifier<CineTrekkerAuthSession?> {
       await _persist(session);
       return session;
     });
+  }
+
+  Future<void> completePasswordRecovery(Uri uri) async {
+    await _run(() async {
+      final values = parseCallbackValues(uri);
+      final accessToken = values['access_token'];
+      final refreshToken = values['refresh_token'];
+      if (accessToken == null ||
+          accessToken.isEmpty ||
+          refreshToken == null ||
+          refreshToken.isEmpty) {
+        throw StateError(
+          values['error_description'] ??
+              'This password reset link is invalid or has expired.',
+        );
+      }
+
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/user',
+        options: Options(
+          headers: <String, String>{'Authorization': 'Bearer $accessToken'},
+        ),
+      );
+      final user = response.data;
+      if (user == null) {
+        throw const FormatException('Password reset returned no user.');
+      }
+
+      final expiresIn = int.tryParse(values['expires_in'] ?? '') ?? 3600;
+      final session = CineTrekkerAuthSession.fromApiJson(<String, dynamic>{
+        'access_token': accessToken,
+        'refresh_token': refreshToken,
+        'token_type': values['token_type'] ?? 'bearer',
+        'expires_in': expiresIn,
+        'expires_at': int.tryParse(values['expires_at'] ?? ''),
+        'user': user,
+      });
+      await _persist(session);
+      return session;
+    });
+  }
+
+  Future<void> updatePassword(String password) async {
+    final session = state.valueOrNull;
+    if (session == null || session.accessToken.isEmpty) {
+      throw StateError('Open a valid password reset link to continue.');
+    }
+
+    await _run(() async {
+      await _dio.put<Map<String, dynamic>>(
+        '/user',
+        data: <String, dynamic>{'password': password},
+        options: Options(
+          headers: <String, String>{
+            'Authorization': 'Bearer ${session.accessToken}',
+          },
+        ),
+      );
+      await _persist(session);
+      return session;
+    }, preserveSession: true);
   }
 
   Future<void> signOut() async {

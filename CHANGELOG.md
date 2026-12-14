@@ -1,5 +1,28 @@
 # CineTrekker Android — Engineering Changelog
 
+## Unreleased — v1.1.6 draft (iOS compatibility work; 2026-12-13)
+
+### Android build-toolchain compatibility
+- Upgraded the Android Gradle wrapper to 9.3.1, AGP to 9.1.1, and external KGP to 2.4.10 to match Flutter 3.50.3 minimums; retained the existing Kotlin/DSL compatibility flags and Java 17 targets.
+- Updated the wrapper init script's declared wrapper version, removed the release validation bypass, and added an Android debug APK build to Linux CI.
+- Migrated `android/app/build.gradle.kts` to AGP's public `ApplicationExtension` and KGP's typed `compilerOptions`, retaining JVM target 17. KGP 2.4.10 no longer supports Kotlin language 1.9, so the language level is 2.0. Flutter startup recovered after stopping an identified stale Flutter process. Debug and release APK builds passed. The official Android SDK command-line tools 20.0 package was restored after its Guava and jopt-simple runtime JARs were found incomplete; `flutter build appbundle --release` and Flutter's post-build `apkanalyzer` validation now pass. Analysis and all 71 tests passed. Flutter warns that the configured Gradle/AGP/KGP versions will soon be dropped and that app/plugin modules still apply external KGP; no version or plugin changes were made.
+- Release CI now explicitly requires and validates all Android signing secrets and the keystore alias before building. Missing or invalid signing configuration fails before artifacts can be published; no signing credentials were added to the repository.
+
+### Added / changed in the local working tree
+- Added iOS notification authorization and Darwin notification details while retaining Android channels, exact-alarm behavior, and reboot receivers.
+- Added `flutter_timezone` device IANA timezone discovery and deterministic iOS scheduling capped to 64 soonest unique reminders.
+- Completed the custom-scheme password recovery path through Supabase session validation and authenticated password update; normal auth routing remains unchanged outside recovery mode.
+- Added App Store/TestFlight update messaging on iOS and neutralized Android-only labels in shared copy.
+- Generated a permanent Flutter iOS Runner, Xcode project/workspace, branded icon and launch assets, CineTrekker display name, provisional `com.cinetrekker.android` bundle ID, iOS 15.0 deployment target, and `cinetrekker` OAuth URL scheme.
+- Updated macOS iOS CI to use Flutter 3.50.3 and build the checked-in Runner for an unsigned simulator target; removed temporary project generation.
+- Regenerated `pubspec.lock` with Pub using Flutter 3.50.3 / Dart 3.14.3. Direct dependency constraints were not changed for this iOS project work.
+
+### Verification status
+- Official Flutter 3.50.3 / Dart 3.14.3 was installed; `flutter pub get` passed. `dart format` passed on the 13 changed Dart files (0 files changed). `flutter analyze --no-fatal-infos` passed; plain `flutter analyze` exits nonzero on 49 infos (Flutter 3.50 Material/Cupertino deprecations and one existing const suggestion). `flutter test` passed all 71 tests.
+- Android debug and release APK builds and the release AAB build pass on Gradle 9.3.1 / AGP 9.1.1 / KGP 2.4.10 after the official SDK command-line tools were restored. The repository-wide Dart format check flags 46 untouched files, so iOS CI checks the changed compatibility Dart files only.
+- Windows has no macOS/Xcode, so the iOS simulator build and Apple device behavior remain unverified until macOS CI and physical-device testing. Simulator builds need no Apple signing identity; physical-device distribution requires Apple Developer signing and provisioning. No signing assets or credentials are committed.
+- Simulator builds require no Apple signing identity. Physical-device distribution still requires Apple Developer signing and provisioning; no signing assets or credentials are committed.
+
 ## Unreleased — v1.1.6 draft (2026-10-31; not published)
 
 ### Added / changed in the local working tree

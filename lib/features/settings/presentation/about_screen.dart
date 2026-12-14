@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,35 +74,51 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
           ),
-          Consumer(
-            builder: (context, ref, _) {
-              final updateState = ref.watch(appUpdateControllerProvider);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => showAppUpdateModal(context, ref),
-                    icon: updateState.hasUpdate
-                        ? Icon(Icons.auto_awesome_rounded, size: 18, color: theme.colorScheme.primary)
-                        : const Icon(Icons.system_update_rounded, size: 18),
-                    label: Text(
-                      updateState.hasUpdate
-                          ? 'Update Available (v${updateState.updateInfo?.latestVersion})'
-                          : 'Check for Updates',
-                      style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+          if (defaultTargetPlatform == TargetPlatform.iOS)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Text(
+                'App updates are delivered through the App Store or TestFlight.',
+                style: GoogleFonts.dmSans(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
+              ),
+            )
+          else
+            Consumer(
+              builder: (context, ref, _) {
+                final updateState = ref.watch(appUpdateControllerProvider);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 20),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showAppUpdateModal(context, ref),
+                      icon: updateState.hasUpdate
+                          ? Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            )
+                          : const Icon(Icons.system_update_rounded, size: 18),
+                      label: Text(
+                        updateState.hasUpdate
+                            ? 'Update Available (v${updateState.updateInfo?.latestVersion})'
+                            : 'Check for Updates',
+                        style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
           Text(
             'About CineTrekker and the connected viewing ecosystem',
             style: GoogleFonts.spaceGrotesk(
@@ -117,7 +134,7 @@ class AboutScreen extends StatelessWidget {
             title: 'What CineTrekker Is',
             items: [
               'CineTrekker is a personal movie and TV companion for tracking what you want to watch, what you have watched, and how you organize your viewing life.',
-              'The Android app is part of a broader CineTrekker ecosystem that can sync with your account across supported platforms.',
+              'The CineTrekker app is part of a broader ecosystem that can sync with your account across supported platforms.',
             ],
           ),
           const _PolicyCard(

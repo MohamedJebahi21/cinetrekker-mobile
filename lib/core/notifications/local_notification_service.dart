@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -9,7 +10,7 @@ import '../reminders/episode_reminder_models.dart';
 /// on Android (and cross-platform fallbacks) for upcoming TV episodes.
 class LocalNotificationService {
   LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static final LocalNotificationService instance = LocalNotificationService();
 
@@ -19,9 +20,11 @@ class LocalNotificationService {
   static const String episodeChannelName = 'Episode & Release Reminders';
   static const String episodeChannelDesc =
       'Alerts for upcoming episodes and season releases of tracked TV series';
+  static const int iosPendingNotificationLimit = 64;
 
   bool _isInitialized = false;
   bool get isInitialized => _isInitialized;
+  Future<bool>? _initializationFuture;
 
   void Function(String? payload)? onNotificationTapped;
   String? _pendingRoute;
@@ -29,6 +32,30 @@ class LocalNotificationService {
 
   /// Generates a deterministic notification ID for a given showId.
   static int generateNotificationId(int showId) => showId.abs() % 1000000;
+
+  /// Returns upcoming reminders in time order, capped to iOS's pending limit.
+  static List<EpisodeReminderItem> selectRemindersForScheduling(
+    List<EpisodeReminderItem> items, {
+    required bool limitForIos,
+  }) {
+    final candidates =
+        items.where((item) => item.isEnabled && item.isUpcoming).toList()
+          ..sort((a, b) {
+            final dateA = a.airDateTime ?? DateTime(9999);
+            final dateB = b.airDateTime ?? DateTime(9999);
+            return dateA.compareTo(dateB);
+          });
+
+    final ids = <int>{};
+    final uniqueCandidates = candidates
+        .where((item) => ids.add(generateNotificationId(item.showId)))
+        .toList(growable: false);
+    if (!limitForIos ||
+        uniqueCandidates.length <= iosPendingNotificationLimit) {
+      return uniqueCandidates;
+    }
+    return uniqueCandidates.take(iosPendingNotificationLimit).toList();
+  }
 
   /// Adjusts a scheduled DateTime if it falls within configured quiet hours.
   static DateTime adjustForQuietHours(
@@ -97,19 +124,35 @@ class LocalNotificationService {
   /// Initializes the local notification plugin and configures Android notification channels.
   Future<bool> initialize({
     void Function(String? payload)? onSelectNotification,
-  }) async {
+  }) {
     if (onSelectNotification != null) {
       onNotificationTapped = onSelectNotification;
     }
+    final current = _initializationFuture;
+    if (current != null) return current;
 
+    final pending = _initialize();
+    _initializationFuture = pending;
+    return pending.then((initialized) {
+      if (!initialized && identical(_initializationFuture, pending)) {
+        _initializationFuture = null;
+      }
+      return initialized;
+    });
+  }
+
+  Future<bool> _initialize() async {
     try {
       tz.initializeTimeZones();
+      final timezone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(timezone.identifier));
     } catch (e) {
-      debugPrint('[LocalNotifications] Timezone init warning: $e');
+      debugPrint('[LocalNotifications] Device timezone setup failed: $e');
     }
 
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -130,8 +173,10 @@ class LocalNotificationService {
         },
       );
 
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (androidPlugin != null) {
         await androidPlugin.createNotificationChannel(
           const AndroidNotificationChannel(
@@ -152,8 +197,8 @@ class LocalNotificationService {
         }
       }
 
-      _isInitialized = true;
-      return success ?? true;
+      _isInitialized = success ?? true;
+      return _isInitialized;
     } catch (e) {
       debugPrint('[LocalNotifications] Plugin init failed: $e');
       return false;
@@ -176,13 +221,28 @@ class LocalNotificationService {
   /// Requests the POST_NOTIFICATIONS permission on Android 13+ (API 33+).
   Future<bool> requestPermission() async {
     try {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      if (!await initialize()) return false;
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (androidPlugin != null) {
         final granted = await androidPlugin.requestNotificationsPermission();
         return granted ?? false;
       }
-      return true;
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosPlugin != null) {
+        final granted = await iosPlugin.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        return granted ?? false;
+      }
+      return false;
     } catch (e) {
       debugPrint('[LocalNotifications] Request permission failed: $e');
       return false;
@@ -192,13 +252,24 @@ class LocalNotificationService {
   /// Checks if notifications are currently enabled for this app.
   Future<bool> areNotificationsEnabled() async {
     try {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      if (!await initialize()) return false;
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (androidPlugin != null) {
         final enabled = await androidPlugin.areNotificationsEnabled();
         return enabled ?? false;
       }
-      return true;
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosPlugin != null) {
+        final permissions = await iosPlugin.checkPermissions();
+        return permissions?.isEnabled ?? false;
+      }
+      return false;
     } catch (e) {
       return false;
     }
@@ -213,6 +284,7 @@ class LocalNotificationService {
     int quietHoursStart = 22,
     int quietHoursEnd = 8,
   }) async {
+    if (!await initialize()) return false;
     final airDate = item.airDateTime;
     if (airDate == null) return false;
 
@@ -229,9 +301,20 @@ class LocalNotificationService {
       return false;
     }
 
+    final id = generateNotificationId(item.showId);
     try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final pending = await _plugin.pendingNotificationRequests();
+        final alreadyScheduled = pending.any(
+          (notification) => notification.id == id,
+        );
+        if (!alreadyScheduled &&
+            pending.length >= iosPendingNotificationLimit) {
+          return false;
+        }
+      }
+
       final tzScheduled = tz.TZDateTime.from(scheduled, tz.local);
-      final id = generateNotificationId(item.showId);
       final title = '${item.showName} airs ${item.isToday ? "today" : "soon"}!';
       final body = item.episodeName != null && item.episodeName!.isNotEmpty
           ? '${item.episodeName} airs on ${item.airDate}'
@@ -245,7 +328,15 @@ class LocalNotificationService {
         priority: Priority.high,
         icon: '@mipmap/ic_launcher',
       );
-      const details = NotificationDetails(android: androidDetails);
+      const darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+      );
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+        macOS: darwinDetails,
+      );
 
       await _plugin.zonedSchedule(
         id: id,
@@ -286,18 +377,21 @@ class LocalNotificationService {
     required int quietHoursStart,
     required int quietHoursEnd,
   }) async {
+    if (!await initialize()) return;
     await cancelAllReminders();
-    for (final item in items) {
-      if (item.isEnabled && item.isUpcoming) {
-        await scheduleEpisodeReminder(
-          item: item,
-          leadDays: leadDays,
-          reminderHour: reminderHour,
-          quietHoursEnabled: quietHoursEnabled,
-          quietHoursStart: quietHoursStart,
-          quietHoursEnd: quietHoursEnd,
-        );
-      }
+    final candidates = selectRemindersForScheduling(
+      items,
+      limitForIos: defaultTargetPlatform == TargetPlatform.iOS,
+    );
+    for (final item in candidates) {
+      await scheduleEpisodeReminder(
+        item: item,
+        leadDays: leadDays,
+        reminderHour: reminderHour,
+        quietHoursEnabled: quietHoursEnabled,
+        quietHoursStart: quietHoursStart,
+        quietHoursEnd: quietHoursEnd,
+      );
     }
   }
 
@@ -308,6 +402,7 @@ class LocalNotificationService {
     String? payload,
   }) async {
     try {
+      if (!await initialize()) return false;
       const androidDetails = AndroidNotificationDetails(
         episodeChannelId,
         episodeChannelName,
@@ -316,7 +411,15 @@ class LocalNotificationService {
         priority: Priority.high,
         icon: '@mipmap/ic_launcher',
       );
-      const details = NotificationDetails(android: androidDetails);
+      const darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+      );
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+        macOS: darwinDetails,
+      );
 
       await _plugin.show(
         id: 999999,

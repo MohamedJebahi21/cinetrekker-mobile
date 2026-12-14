@@ -109,9 +109,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           location == '/auth/reset' ||
           location == '/reset';
       final hasSession = authState.valueOrNull != null;
+      final isPasswordUpdate =
+          location == '/auth/reset' &&
+          state.uri.queryParameters['flow'] == 'update';
 
-      if (hasSession && isAuthRoute) {
+      if (hasSession && isAuthRoute && !isPasswordUpdate) {
         return '/';
+      }
+      if (!hasSession && !authState.isLoading && isPasswordUpdate) {
+        return '/auth/reset';
       }
 
       return null;
@@ -155,7 +161,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/auth/reset',
         pageBuilder: (context, state) => buildPageWithSlideTransition(
           state: state,
-          child: const AuthScreen(initialMode: AuthMode.reset),
+          child: AuthScreen(
+            initialMode: state.uri.queryParameters['flow'] == 'update'
+                ? AuthMode.updatePassword
+                : AuthMode.reset,
+          ),
         ),
       ),
       GoRoute(

@@ -51,19 +51,23 @@ class YearInReviewState {
   String toShareSummary() {
     final buffer = StringBuffer();
     buffer.writeln('🎬 My CineTrekker Year in Review');
-    buffer.writeln('• Total Titles Watched: $totalWatched ($moviesCount movies, $tvShowsCount TV series)');
+    buffer.writeln(
+      '• Total Titles Watched: $totalWatched ($moviesCount movies, $tvShowsCount TV series)',
+    );
     if (episodesCount > 0) {
       buffer.writeln('• Episodes Logged: $episodesCount');
     }
     if (ratedCount > 0) {
-      buffer.writeln('• Titles Rated: $ratedCount (Avg: ${averageRating.toStringAsFixed(1)}/10)');
+      buffer.writeln(
+        '• Titles Rated: $ratedCount (Avg: ${averageRating.toStringAsFixed(1)}/10)',
+      );
     }
     if (topRatedTitle != 'Not enough data') {
       buffer.writeln('• Top Rated: $topRatedTitle');
     }
     buffer.writeln('• Busiest Viewing Day: $busiestDay');
     buffer.writeln('• Watchlist Queue: $watchlistCount titles');
-    buffer.writeln('\nTracked with CineTrekker for Android');
+    buffer.writeln('\nTracked with CineTrekker');
     return buffer.toString();
   }
 
@@ -135,17 +139,17 @@ class YearInReviewController extends Notifier<YearInReviewState> {
           : rated.reduce(
               (left, right) =>
                   (left.rating ?? double.negativeInfinity) >=
-                          (right.rating ?? double.negativeInfinity)
-                      ? left
-                      : right,
+                      (right.rating ?? double.negativeInfinity)
+                  ? left
+                  : right,
             );
 
       final movieCount = watched.where((i) => i.mediaType == 'movie').length;
       final tvCount = watched.where((i) => i.mediaType == 'tv').length;
       final dominantCategory = movieCount >= tvCount
           ? (movieCount > 0
-              ? 'Feature Films ($movieCount logged)'
-              : 'Cinema Discovery')
+                ? 'Feature Films ($movieCount logged)'
+                : 'Cinema Discovery')
           : 'TV Series ($tvCount logged)';
 
       // Calculate actual busiest day of the week from real timestamps

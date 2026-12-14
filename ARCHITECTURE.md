@@ -105,6 +105,8 @@ On next successful library fetch or network reconnect:
 
 ### C. Authentication & Session Auto-Refresh Flow
 ```
+
+Password recovery uses the same hosted Supabase Auth flow on both mobile platforms. The deep-link host reads recovery tokens from query/fragment fields, validates the access token through `/auth/v1/user`, persists the returned session in secure storage, and opens a recovery-only route. The user submits a new password through the authenticated `/auth/v1/user` update endpoint. The router permits this recovery route while preserving the existing signed-in redirect behavior elsewhere.
 App Startup (main.dart -> StartupConfigGate -> CineTrekkerApp)
    │
    ▼
@@ -163,14 +165,18 @@ The router in `lib/router/app_router.dart` uses **GoRouter** with a dual navigat
 3. **Typography Scaling**: Font size scaling operates on `MediaQuery.textScaler` in `lib/app.dart`. Widgets must use `GoogleFonts.spaceGrotesk` and `GoogleFonts.dmSans` without hardcoded line wrapping constraints that clip at 1.30× scale.
 4. **Haptics and Semantics**: User mutations (watchlist, favorites, rating submissions) must trigger tactile feedback via `Haptics` and screen-reader announcements via `AppSemantics` (`SemanticsService.sendAnnouncement`).
 
-## 6. Native Episode Notifications (v1.1.5)
+## 6. Native Episode Notifications (Android and iOS)
 
-The episode reminder flow is exposed through `EpisodeReminderController` and `EpisodeReminderService`. Followed-show and preference changes cause the controller to recompute reminders and synchronize them with `LocalNotificationService` (`lib/core/notifications/local_notification_service.dart`). The service initializes the notification channel, checks/requests Android notification permission, and schedules one notification ID per show with a TV route payload. Android manifest receivers restore plugin-managed schedules after reboot or app replacement.
+The episode reminder flow is exposed through `EpisodeReminderController` and `EpisodeReminderService`. Followed-show and preference changes cause the controller to recompute reminders and synchronize them with `LocalNotificationService` (`lib/core/notifications/local_notification_service.dart`). The service preserves Android notification channels, notification permission checks, exact-while-idle scheduling, and reboot receivers. It also requests iOS notification authorization through the Darwin API, supplies Darwin notification details, discovers the OS IANA timezone through `flutter_timezone`, and limits iOS scheduling to the 64 soonest unique upcoming shows. Taps continue to use the shared `/tv/:showId` route payload.
 
-Important operational constraints: scheduling uses exact-while-idle mode and therefore Android exact-alarm/notification permissions and device policy can affect delivery. The timezone database is initialized, but the app does not currently discover and assign the device's IANA timezone; `tz.local` therefore has not been confirmed to match the device. Local-time correctness across non-UTC zones has not been verified. Notification behavior should be device-tested before treating delivery timing or reboot restoration as certified. See [v1.1.5 release notes](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5).
+Important operational constraints: exact-alarm permission and device policy can affect Android delivery. iOS has no Android-style exact-alarm permission or reboot receiver behavior. Device timezone setup and the iOS cap are implemented in shared Dart, but non-UTC/DST scheduling, permission states, notification taps, and delivery still require iOS device verification. See [v1.1.5 release notes](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5) for the published Android implementation.
+
+## 7. iOS Native Project Status
+
+The repository now contains a permanent Flutter-generated `ios/Runner`, Xcode project/workspace, launch storyboard, and branded AppIcon catalog. Runner uses display name CineTrekker, provisional bundle identifier `com.cinetrekker.android`, iOS deployment target 15.0, and the `cinetrekker` URL scheme for the shared OAuth callback routes. No APNs capability, background mode, Associated Domains entitlement, camera/microphone/photo permission string, or embedded service credential is configured. Notification authorization is requested at runtime. Flutter 3.50.3 uses Swift Package Manager for compatible plugins and falls back to CocoaPods for plugins without `Package.swift`; generated plugin package and configuration files remain build artifacts. The macOS workflow builds this checked-in project without signing. Universal Links are not configured. Supabase and TMDB remain shared Dart integrations using runtime configuration.
 
 
-## 7. Share, export, and data deletion flows (unreleased work)
+## 8. Share, export, and data deletion flows (unreleased work)
 
 ### Share cards
 `DetailsScreen` launches `CinematicShareCardDialog` with title metadata, artwork, genres, external rating, and optional personal rating/review. The dialog renders a 9:16 `RepaintBoundary`, captures PNG bytes to temporary storage, and hands the file plus a deep-link message to `share_plus`. The image is a generated share artifact, not persisted library data. Validate rendering and native share targets on physical Android devices.

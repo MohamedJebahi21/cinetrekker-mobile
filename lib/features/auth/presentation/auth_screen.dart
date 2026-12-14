@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/errors/app_error_messages.dart';
 
-enum AuthMode { signIn, signUp, reset }
+enum AuthMode { signIn, signUp, reset, updatePassword }
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key, this.initialMode = AuthMode.signIn});
@@ -94,7 +95,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             _feedback = 'Check your inbox to confirm the account.';
           });
         }
-      } else {
+      } else if (_mode == AuthMode.reset) {
         await authController.sendPasswordReset(
           email: email,
           redirectTo: 'cinetrekker://auth/reset',
@@ -102,6 +103,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         setState(() {
           _feedback = 'Password reset email sent.';
         });
+      } else {
+        await authController.updatePassword(password);
+        if (mounted) context.go('/');
       }
     } catch (error) {
       setState(() {
@@ -129,429 +133,451 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Logo/Title with CineTrekker branding
-                  Center(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.35,
-                            ),
-                            blurRadius: 18,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'CineTrekker',
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.0,
-                      color: theme.colorScheme.primary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Track what you watch. Discover what is next.',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 15,
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.65,
-                      ),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 28),
-
-                  // Auth Card
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: theme.colorScheme.outlineVariant,
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.25 : 0.05,
-                          ),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Tab toggle (Sign in / Register / Reset)
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.secondary,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant,
-                                width: 1,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Logo/Title with CineTrekker branding
+                      Center(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: theme.colorScheme.primary.withValues(
+                                  alpha: 0.35,
+                                ),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
                               ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
                             ),
-                            child: Row(
-                              children:
-                                  [
-                                    AuthMode.signIn,
-                                    AuthMode.signUp,
-                                    AuthMode.reset,
-                                  ].map((m) {
-                                    final isActive = _mode == m;
-                                    final label = switch (m) {
-                                      AuthMode.signIn => 'Sign in',
-                                      AuthMode.signUp => 'Register',
-                                      AuthMode.reset => 'Reset',
-                                    };
-                                    return Expanded(
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            _mode = m;
-                                            _error = null;
-                                            _feedback = null;
-                                          });
-                                        },
-                                        child: AnimatedContainer(
-                                          duration: const Duration(
-                                            milliseconds: 180,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 9,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isActive
-                                                ? (isDark
-                                                      ? theme.cardTheme.color
-                                                      : Colors.white)
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            boxShadow: isActive
-                                                ? [
-                                                    BoxShadow(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                            alpha: 0.08,
-                                                          ),
-                                                      blurRadius: 2,
-                                                      offset: const Offset(
-                                                        0,
-                                                        1,
-                                                      ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'CineTrekker',
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1.0,
+                          color: theme.colorScheme.primary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Track what you watch. Discover what is next.',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 15,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.65,
+                          ),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 28),
+
+                      // Auth Card
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color:
+                              theme.cardTheme.color ??
+                              theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.25 : 0.05,
+                              ),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Tab toggle (Sign in / Register / Reset)
+                              if (_mode != AuthMode.updatePassword)
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.secondary,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: theme.colorScheme.outlineVariant,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children:
+                                        [
+                                          AuthMode.signIn,
+                                          AuthMode.signUp,
+                                          AuthMode.reset,
+                                        ].map((m) {
+                                          final isActive = _mode == m;
+                                          final label = switch (m) {
+                                            AuthMode.signIn => 'Sign in',
+                                            AuthMode.signUp => 'Register',
+                                            AuthMode.reset => 'Reset',
+                                            AuthMode.updatePassword =>
+                                              'Update password',
+                                          };
+                                          return Expanded(
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                setState(() {
+                                                  _mode = m;
+                                                  _error = null;
+                                                  _feedback = null;
+                                                });
+                                              },
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 180,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 9,
                                                     ),
-                                                  ]
-                                                : null,
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              label,
-                                              style: GoogleFonts.dmSans(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: isActive
-                                                    ? theme
-                                                          .colorScheme
-                                                          .onSurface
-                                                    : theme
-                                                          .colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                            alpha: 0.55,
+                                                decoration: BoxDecoration(
+                                                  color: isActive
+                                                      ? (isDark
+                                                            ? theme
+                                                                  .cardTheme
+                                                                  .color
+                                                            : Colors.white)
+                                                      : Colors.transparent,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  boxShadow: isActive
+                                                      ? [
+                                                          BoxShadow(
+                                                            color: theme
+                                                                .colorScheme
+                                                                .onSurface
+                                                                .withValues(
+                                                                  alpha: 0.08,
+                                                                ),
+                                                            blurRadius: 2,
+                                                            offset:
+                                                                const Offset(
+                                                                  0,
+                                                                  1,
+                                                                ),
                                                           ),
+                                                        ]
+                                                      : null,
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    label,
+                                                    style: GoogleFonts.dmSans(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: isActive
+                                                          ? theme
+                                                                .colorScheme
+                                                                .onSurface
+                                                          : theme
+                                                                .colorScheme
+                                                                .onSurface
+                                                                .withValues(
+                                                                  alpha: 0.55,
+                                                                ),
+                                                    ),
+                                                  ),
+                                                ),
                                               ),
                                             ),
-                                          ),
+                                          );
+                                        }).toList(),
+                                  ),
+                                ),
+                              const SizedBox(height: 20),
+
+                              if (_mode != AuthMode.updatePassword) ...[
+                                TextFormField(
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  style: GoogleFonts.dmSans(
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    labelText: 'Email',
+                                    labelStyle: GoogleFonts.dmSans(
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.email_outlined,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    if (_mode == AuthMode.updatePassword) {
+                                      return null;
+                                    }
+                                    final email = value?.trim() ?? '';
+                                    if (email.isEmpty) {
+                                      return 'Enter your email';
+                                    }
+                                    if (!email.contains('@')) {
+                                      return 'Enter a valid email';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+
+                              if (_mode == AuthMode.signUp) ...[
+                                TextFormField(
+                                  controller: _displayNameController,
+                                  textInputAction: TextInputAction.next,
+                                  style: GoogleFonts.dmSans(
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    labelText: 'Display name',
+                                    labelStyle: GoogleFonts.dmSans(
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.person_outline,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+
+                              if (_mode != AuthMode.reset) ...[
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  style: GoogleFonts.dmSans(
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    labelText: 'Password',
+                                    labelStyle: GoogleFonts.dmSans(
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.lock_outline_rounded,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    if (_mode == AuthMode.reset) {
+                                      return null;
+                                    }
+                                    if ((value ?? '').length < 6) {
+                                      return 'Use at least 6 characters';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+
+                              if (_mode == AuthMode.signIn)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        setState(() => _mode = AuthMode.reset),
+                                    child: Text(
+                                      'Forgot password?',
+                                      style: GoogleFonts.dmSans(
+                                        fontSize: 13,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                              if (_error != null) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.error.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: theme.colorScheme.error.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _error!,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 13,
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+
+                              if (_feedback != null) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _feedback!,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 13,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+
+                              const SizedBox(height: 8),
+                              FilledButton(
+                                onPressed: busy ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.primary,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(0, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: busy
+                                    ? const SizedBox(
+                                        height: 18,
+                                        width: 18,
+                                        child:
+                                            CircularProgressIndicator.adaptive(
+                                              strokeWidth: 2,
+                                            ),
+                                      )
+                                    : Text(
+                                        switch (_mode) {
+                                          AuthMode.signIn => 'Sign in',
+                                          AuthMode.signUp => 'Create account',
+                                          AuthMode.reset => 'Send reset email',
+                                          AuthMode.updatePassword =>
+                                            'Update password',
+                                        },
+                                        style: GoogleFonts.dmSans(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15,
                                         ),
                                       ),
-                                    );
-                                  }).toList(),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
+                              ),
 
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            style: GoogleFonts.dmSans(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: 'Email',
-                              labelStyle: GoogleFonts.dmSans(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.5,
-                                ),
-                              ),
-                            ),
-                            validator: (value) {
-                              final email = value?.trim() ?? '';
-                              if (email.isEmpty) {
-                                return 'Enter your email';
-                              }
-                              if (!email.contains('@')) {
-                                return 'Enter a valid email';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          if (_mode == AuthMode.signUp) ...[
-                            TextFormField(
-                              controller: _displayNameController,
-                              textInputAction: TextInputAction.next,
-                              style: GoogleFonts.dmSans(
-                                color: theme.colorScheme.onSurface,
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'Display name',
-                                labelStyle: GoogleFonts.dmSans(
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.55,
+                              if (_mode == AuthMode.signIn) ...[
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: busy ? null : _signInWithGoogle,
+                                  icon: const Icon(
+                                    Icons.login_rounded,
+                                    size: 18,
                                   ),
-                                ),
-                                prefixIcon: Icon(
-                                  Icons.person_outline,
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-
-                          if (_mode != AuthMode.reset) ...[
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              style: GoogleFonts.dmSans(
-                                color: theme.colorScheme.onSurface,
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'Password',
-                                labelStyle: GoogleFonts.dmSans(
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.55,
-                                  ),
-                                ),
-                                prefixIcon: Icon(
-                                  Icons.lock_outline_rounded,
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.5,
-                                  ),
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                  onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (_mode == AuthMode.reset) {
-                                  return null;
-                                }
-                                if ((value ?? '').length < 6) {
-                                  return 'Use at least 6 characters';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-
-                          if (_mode == AuthMode.signIn)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () =>
-                                    setState(() => _mode = AuthMode.reset),
-                                child: Text(
-                                  'Forgot password?',
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 13,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                          if (_error != null) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.error.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: theme.colorScheme.error.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                _error!,
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 13,
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
-                          if (_feedback != null) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                _feedback!,
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 13,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
-                          const SizedBox(height: 8),
-                          FilledButton(
-                            onPressed: busy ? null : _submit,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: theme.colorScheme.primary,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(0, 48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: busy
-                                ? const SizedBox(
-                                    height: 18,
-                                    width: 18,
-                                    child: CircularProgressIndicator.adaptive(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(
-                                    switch (_mode) {
-                                      AuthMode.signIn => 'Sign in',
-                                      AuthMode.signUp => 'Create account',
-                                      AuthMode.reset => 'Send reset email',
-                                    },
+                                  label: Text(
+                                    'Continue with Google',
                                     style: GoogleFonts.dmSans(
                                       fontWeight: FontWeight.w600,
-                                      fontSize: 15,
                                     ),
                                   ),
-                          ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              ],
 
-                          if (_mode == AuthMode.signIn) ...[
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: busy ? null : _signInWithGoogle,
-                              icon: const Icon(Icons.login_rounded, size: 18),
-                              label: Text(
-                                'Continue with Google',
+                              const SizedBox(height: 16),
+                              Text(
+                                switch (_mode) {
+                                  AuthMode.reset =>
+                                    'We will send a password reset link to your email address.',
+                                  AuthMode.updatePassword =>
+                                    'Choose a new password for your CineTrekker account.',
+                                  _ =>
+                                    'Accounts are shared with the web app through the same backend.',
+                                },
                                 style: GoogleFonts.dmSans(
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.50,
+                                  ),
                                 ),
+                                textAlign: TextAlign.center,
                               ),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ],
-
-                          const SizedBox(height: 16),
-                          Text(
-                            _mode == AuthMode.reset
-                                ? 'We will send a password reset link to your email address.'
-                                : 'Accounts are shared with the web app through the same backend.',
-                            style: GoogleFonts.dmSans(
-                              fontSize: 12,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.50,
-                              ),
-                            ),
-                            textAlign: TextAlign.center,
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
           ),
           // Back button overlay — visible when route can be popped (e.g. guest tapped from another screen)
           if (Navigator.of(context).canPop())

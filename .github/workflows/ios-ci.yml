@@ -1,0 +1,52 @@
+name: iOS CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  ios-simulator:
+    name: Analyze, test, and build iOS simulator
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check Dart formatting
+        run: >-
+          dart format --output=none --set-exit-if-changed
+          lib/core/auth/auth_controller.dart
+          lib/core/auth/oauth_callback_host.dart
+          lib/core/notifications/local_notification_service.dart
+          lib/core/reminders/episode_reminder_models.dart
+          lib/features/auth/presentation/auth_screen.dart
+          lib/features/settings/presentation/about_screen.dart
+          lib/features/settings/presentation/accessibility_screen.dart
+          lib/features/settings/presentation/privacy_policy_screen.dart
+          lib/features/settings/presentation/settings_screen.dart
+          lib/features/year_in_review/presentation/year_in_review_controller.dart
+          lib/router/app_router.dart
+          test/core/auth/auth_session_test.dart
+          test/core/notifications/local_notification_service_test.dart
+
+      - name: Run analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build unsigned iOS simulator app
+        run: flutter build ios --simulator --no-codesign

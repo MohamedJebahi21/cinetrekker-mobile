@@ -31,8 +31,7 @@ class EpisodeReminderPreference {
   /// Map of showId to custom reminder override (true = enabled, false = muted)
   final Map<int, bool> showReminders;
 
-  bool isShowEnabled(int showId) =>
-      enabled && (showReminders[showId] ?? true);
+  bool isShowEnabled(int showId) => enabled && (showReminders[showId] ?? true);
 
   String get leadDaysLabel {
     switch (leadDays) {
@@ -166,7 +165,7 @@ class EpisodeReminderItem {
     final details =
         'New episode of $showName is airing today!\n'
         'Air date: $airDate\n'
-        'Tracked in CineTrekker Android.';
+        'Tracked in CineTrekker.';
 
     return Uri.https('calendar.google.com', '/calendar/render', {
       'action': 'TEMPLATE',

@@ -4,7 +4,7 @@
 
 # CineTrekker
 
-**Premium Android Cinema Companion**
+**Premium Cinema Companion for Android and iOS**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.10%2B-0175C2?logo=dart&logoColor=white)](https://dart.dev)
@@ -109,11 +109,12 @@ lib/
 
 | Tool | Version |
 |---|---|
-| Flutter | 3.x stable |
-| Dart | 3.10+ |
+| Flutter | 3.50.3 (pinned by iOS CI) |
+| Dart | 3.14.3 (Flutter 3.50.3; `pubspec.yaml` allows Dart 3.10+, while the resolved lockfile requires 3.14+) |
 | Android Studio | Giraffe or later |
 | Java | 17+ |
 | Android | minSdk 24 (Android 7.0)+ |
+| iOS development | macOS, Xcode 15+, iOS deployment target 15.0+ |
 
 ### Setup
 
@@ -156,6 +157,28 @@ flutter build apk --release --obfuscate \
 
 The APK will be at `build/app/outputs/flutter-apk/app-release.apk`. The repository's automated release workflow also requires configured GitHub Actions secrets for signing and production dart-defines; see [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+The Android project uses Gradle 9.3.1, Android Gradle Plugin 9.1.1, and Kotlin Gradle Plugin 2.4.10 to meet Flutter 3.50.3's Android build-tool minimums. Regular Linux CI compiles a debug APK, and release CI keeps Flutter's dependency validation enabled. The upgraded combination must pass CI before release.
+
+### iOS setup and simulator build
+
+The repository includes a permanent Flutter-generated `ios/Runner` project, Xcode project, and workspace. On macOS with Flutter 3.50.3 and Xcode 15+, resolve the packages and open the workspace:
+
+```bash
+flutter pub get
+open ios/Runner.xcworkspace
+```
+
+The provisional bundle identifier is `com.cinetrekker.android`, the display name is CineTrekker, and the minimum iOS deployment target is 15.0. The `cinetrekker` URL scheme handles the existing `cinetrekker://auth/callback` and `cinetrekker://auth/reset` Supabase redirects; add both URLs to the Supabase Auth redirect allowlist. Universal Links are not enabled. Flutter 3.44+ uses Swift Package Manager by default and falls back to CocoaPods for plugins that do not yet provide Swift package support.
+
+Run on an iOS simulator or build without signing:
+
+```bash
+flutter run -d <ios-simulator>
+flutter build ios --simulator --no-codesign
+```
+
+For physical-device builds and TestFlight/App Store distribution, configure an Apple Developer Team, signing and provisioning in Xcode, and an App Store Connect app record. Do not commit certificates, provisioning profiles, or private credentials. Pass the existing `CINETREKKER_*` environment values through Dart defines or a local ignored `.env` file; configure the same Supabase redirects for iOS.
+
 ---
 
 ## 🔐 Environment Variables
@@ -177,7 +200,7 @@ Client-side filters are **not** authorization. Apply and verify Supabase Row Lev
 
 ## 🔔 Episode Notifications
 
-Native scheduled episode notifications are enabled from the app's reminder controls in Settings. Users can configure the lead time and delivery hour, enable quiet hours, and test delivery. Android 13 and later require notification permission. Android exact-alarm restrictions and device battery settings can affect delivery; check Android app permissions if alarms are delayed or suppressed. Tapping a notification opens its TV show in the app.
+Scheduled episode reminders use the device's local timezone and are capped to the 64 soonest pending notifications on iOS. Android keeps its existing notification channel, exact-alarm permissions, and reboot restoration. iOS asks for notification authorization when the user enables reminders; tap routing and delivery still require physical-device verification before an iOS release.
 
 ---
 
@@ -186,6 +209,7 @@ Native scheduled episode notifications are enabled from the app's reminder contr
 | Workflow | Trigger | Description |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Push / PR to `main` | Runs `flutter analyze` and `flutter test` |
+| [iOS CI](.github/workflows/ios-ci.yml) | Push / PR to `main` | macOS resolves dependencies, checks Dart formatting, analyzes/tests, and builds the checked-in Runner for an unsigned simulator app |
 | [Release](.github/workflows/release.yml) | Push tag `v*` | Builds obfuscated APK + AAB and creates a GitHub Release |
 
 To prepare a release, update `pubspec.yaml`, `lib/core/constants/app_constants.dart`, and `CHANGELOG.md`, then create and push a new version tag that targets the release commit. Never describe a local version bump as released until CI and APK/AAB assets are verified:

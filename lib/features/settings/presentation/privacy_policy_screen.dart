@@ -38,7 +38,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'This policy explains what CineTrekker processes, why it is needed, and the controls available to you. The Android app and website use the same CineTrekker account and Supabase project.',
+            'This policy explains what CineTrekker processes, why it is needed, and the controls available to you. The Android and iOS apps and website use the same CineTrekker account and Supabase project.',
             style: GoogleFonts.dmSans(
               fontSize: 14,
               height: 1.5,
@@ -54,7 +54,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           const _Section(
             title: 'How we use information',
             body:
-                'We use this information to authenticate you, synchronize your account between the website and Android app, provide watchlist and history features, show recommendations and tracking updates, protect the service, and respond to support or deletion requests.',
+                'We use this information to authenticate you, synchronize your account between the website and CineTrekker apps, provide watchlist and history features, show recommendations and tracking updates, protect the service, and respond to support or deletion requests.',
           ),
           const _Section(
             title: 'Third-party services',
