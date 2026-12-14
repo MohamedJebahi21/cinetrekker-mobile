@@ -33,7 +33,11 @@
 
 </div>
 
-To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders. The unsigned IPA is downloadable by anyone, but iOS will not install it until it is signed with a valid identity and provisioning profile.
+To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders.
+
+**Upgrading from v1.1.6:** The previous APK was signed with Android's debug certificate, while v1.1.7 uses CineTrekker's release certificate. Android cannot install v1.1.7 over v1.1.6, so uninstall the old app first. Uninstalling removes data stored only on the device; account data synced to CineTrekker remains available after you sign in again.
+
+The unsigned IPA is downloadable by anyone, but iOS will not install it until it is signed with a valid identity and provisioning profile.
 
 ---
 

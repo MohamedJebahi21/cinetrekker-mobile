@@ -1,7 +1,7 @@
 # CineTrekker — Project Context & System State
 
 ## 1. Project Overview
-- **Name**: CineTrekker Android
+- **Name**: CineTrekker Mobile
 - **Type**: Shared Flutter/Dart cinema discovery, tracking, and companion application targeting Android and iOS.
 - **Audience**: Cinema enthusiasts, TV series binge-watchers, and film collectors who want a fast, intentional, and ad-free experience.
 - **Core Goals**:
@@ -11,8 +11,8 @@
   - Rich cinephile analytics (ratings distribution, watch time, 6-month viewing timeline, rank progression).
   - Offline-first reliability with optimistic local mutations and automated remote sync.
   - Flagship Android ergonomics: Material You styling, AMOLED pure black, haptic feedback, custom typography scaling, and TalkBack accessibility.
-- **Published status**: v1.1.6 (Build 9) is the latest public release with Android APK/AAB assets; [release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest).
-- **Working tree status (2026-12-14)**: v1.1.7 (Build 10) release preparation adds the permanent iOS Runner, cross-platform behavior, and a macOS unsigned device-IPA release job. The iOS simulator workflow passed on commit `fcac496`; release compilation for the iPhone device target remains pending. Apple signing is not configured, so the planned IPA is a downloadable unsigned artifact rather than an installable public iOS release. Windows uses Flutter 3.50.3 / Dart 3.14.3; iPhone builds require macOS and Xcode.
+- **Published status**: v1.1.7 (Build 10) is the latest public release with Android APK/AAB and an unsigned iOS IPA; [release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest).
+- **Working tree status (2026-12-14)**: v1.1.7 is published. GitHub CI and macOS iOS CI passed on commit `4f9f37c`, and the tagged workflow built all three public artifacts. The APK/AAB use the existing release keystore. The v1.1.6 APK was debug-signed, so existing v1.1.6 users must uninstall before installing v1.1.7; local-only data may be lost. The iOS IPA is unsigned and cannot be installed on a device. Windows uses Flutter 3.50.3 / Dart 3.14.3; Apple device signing still requires macOS/Xcode and an Apple Developer account.
 
 ---
 

@@ -1,7 +1,7 @@
 # GitHub Copilot Instructions — CineTrekker Android
 
 
-> **Current source of truth:** read `AI_RULES.md`, `PROJECT_CONTEXT.md`, `ARCHITECTURE.md`, and `DEFINITION_OF_DONE.md` before non-trivial work. The latest published release is v1.1.6; v1.1.7 work remains unreleased until its tagged Android and iOS release jobs complete. The iOS IPA is unsigned and is downloadable only; installing it on a device requires signing. Share/export/deletion implementation boundaries and known limitations are documented in `PROJECT_CONTEXT.md` and `ARCHITECTURE.md`. In particular, current app deletion removes app data and signs out but does not delete the Supabase Auth identity.
+> **Current source of truth:** read `AI_RULES.md`, `PROJECT_CONTEXT.md`, `ARCHITECTURE.md`, and `DEFINITION_OF_DONE.md` before non-trivial work. The latest published release is v1.1.7 with public Android APK/AAB and an unsigned iOS IPA. The iOS IPA is downloadable only; installing it on a device requires signing. The previous v1.1.6 APK used an Android debug certificate, so users must uninstall it before installing the release-signed v1.1.7 APK. Share/export/deletion implementation boundaries and known limitations are documented in `PROJECT_CONTEXT.md` and `ARCHITECTURE.md`. In particular, current app deletion removes app data and signs out but does not delete the Supabase Auth identity.
 
 When generating or refactoring code in this repository:
 

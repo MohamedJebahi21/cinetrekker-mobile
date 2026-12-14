@@ -1,16 +1,16 @@
 # CineTrekker Google Play Console Handoff
 
-> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.6](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
+> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.7](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
 
 
 **Package:** `com.cinetrekker.android`
 
-**Latest GitHub release:** [CineTrekker v1.1.6](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6) (historical store-preparation notes below refer to older source state)
+**Latest GitHub release:** [CineTrekker v1.1.7](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7) (historical store-preparation notes below refer to older source state)
 **Canonical privacy policy:** [https://cinetrekker.vercel.app/privacy](https://cinetrekker.vercel.app/privacy)
 
 ## Agent handoff update (2026-10-31)
 
-The latest published release is v1.1.6 (Build 9), with public APK and AAB assets. The current v1.1.7 work adds the iOS project and an unsigned IPA artifact, which is downloadable but not directly installable without signing. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
+The latest published release is v1.1.7 (Build 10), with public APK, AAB, and unsigned IPA assets. The v1.1.6 APK used Android's debug certificate, so users must uninstall it before installing v1.1.7; device-only data may be lost. The iOS IPA is downloadable but is not directly installable without signing. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
 
 ## Historical v1.1.5 GitHub build
 

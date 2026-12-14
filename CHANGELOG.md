@@ -1,14 +1,14 @@
 # CineTrekker Android — Engineering Changelog
 
-## Unreleased — v1.1.7 (cross-platform release prep; 2026-12-14)
+## v1.1.7 — Published 2026-12-14
 
 ### Android build-toolchain compatibility
 - Upgraded the Android Gradle wrapper to 9.3.1, AGP to 9.1.1, and external KGP to 2.4.10 to match Flutter 3.50.3 minimums; retained the existing Kotlin/DSL compatibility flags and Java 17 targets.
 - Updated the wrapper init script's declared wrapper version, removed the release validation bypass, and added an Android debug APK build to Linux CI.
 - Migrated `android/app/build.gradle.kts` to AGP's public `ApplicationExtension` and KGP's typed `compilerOptions`, retaining JVM target 17. KGP 2.4.10 no longer supports Kotlin language 1.9, so the language level is 2.0. Flutter startup recovered after stopping an identified stale Flutter process. Debug and release APK builds passed. The official Android SDK command-line tools 20.0 package was restored after its Guava and jopt-simple runtime JARs were found incomplete; `flutter build appbundle --release` and Flutter's post-build `apkanalyzer` validation now pass. Analysis and all 71 tests passed. Flutter warns that the configured Gradle/AGP/KGP versions will soon be dropped and that app/plugin modules still apply external KGP; no version or plugin changes were made.
-- Release CI now explicitly requires and validates all Android signing secrets and the keystore alias before building. Missing or invalid signing configuration fails before artifacts can be published; no signing credentials were added to the repository.
+- Release CI now explicitly requires and validates all Android signing secrets and the keystore alias before building. Missing or invalid signing configuration fails before artifacts can be published. The existing keystore is stored in GitHub Actions secrets; no signing credentials are committed to the repository.
 
-### Added / changed in the local working tree
+### Included in the public release
 - Added iOS notification authorization and Darwin notification details while retaining Android channels, exact-alarm behavior, and reboot receivers.
 - Added `flutter_timezone` device IANA timezone discovery and deterministic iOS scheduling capped to 64 soonest unique reminders.
 - Completed the custom-scheme password recovery path through Supabase session validation and authenticated password update; normal auth routing remains unchanged outside recovery mode.
@@ -22,8 +22,10 @@
 ### Verification status
 - Official Flutter 3.50.3 / Dart 3.14.3 was installed; `flutter pub get` passed. `dart format` passed on the 13 changed Dart files (0 files changed). `flutter analyze --no-fatal-infos` passed; plain `flutter analyze` exits nonzero on 49 infos (Flutter 3.50 Material/Cupertino deprecations and one existing const suggestion). `flutter test` passed all 71 tests.
 - Android debug and release APK builds and the release AAB build pass on Gradle 9.3.1 / AGP 9.1.1 / KGP 2.4.10 after the official SDK command-line tools were restored. The repository-wide Dart format check flags 46 untouched files, so iOS CI checks the changed compatibility Dart files only.
-- The iOS simulator workflow passed for commit `fcac496`; the new iPhoneOS release build and the v1.1.7 release assets remain pending until the tagged macOS and Android jobs complete.
-- No Apple Developer account is available. The iOS `.ipa` can be downloaded from GitHub but is unsigned and cannot install directly on an iPhone. Do not describe it as an installable public iOS app. No Apple signing assets or credentials are committed.
+- GitHub CI and iOS CI passed for commit [`4f9f37c`](https://github.com/MohamedJebahi21/cinetrekker-mobile/commit/4f9f37c66ed836e15d1404c274126e64cc74eb78); Android debug build, iOS simulator build, analysis, and tests all succeeded. The tagged release workflow then built the signed APK/AAB and unsigned iPhoneOS IPA, and published all three assets on GitHub.
+- The released APK and AAB signatures match the existing CineTrekker release keystore. The APK package is `com.cinetrekker.android`, version `1.1.7` (build 10). The public v1.1.6 APK was debug-signed, so its users must uninstall before installing v1.1.7; device-only data may be lost. This warning is on the release page.
+- The IPA contains `Runner.app` but has no code signature or provisioning profile. It is downloadable, not directly installable. No Apple Developer account or Apple signing assets are configured.
+- Release workflow run: [v1.1.7 Android and iOS assets](https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/49187284875). Public release: [CineTrekker v1.1.7](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7).
 
 ## v1.1.6 — Published 2026-11-01
 
