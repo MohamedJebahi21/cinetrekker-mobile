@@ -11,8 +11,8 @@
   - Rich cinephile analytics (ratings distribution, watch time, 6-month viewing timeline, rank progression).
   - Offline-first reliability with optimistic local mutations and automated remote sync.
   - Flagship Android ergonomics: Material You styling, AMOLED pure black, haptic feedback, custom typography scaling, and TalkBack accessibility.
-- **Published status**: v1.1.7 (Build 10) is the latest public release with Android APK/AAB and an unsigned iOS IPA; [release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest).
-- **Working tree status (2026-12-14)**: v1.1.7 is published. GitHub CI and macOS iOS CI passed on commit `4f9f37c`, and the tagged workflow built all three public artifacts. The APK/AAB use the existing release keystore. The v1.1.6 APK was debug-signed, so existing v1.1.6 users must uninstall before installing v1.1.7; local-only data may be lost. The iOS IPA is unsigned and cannot be installed on a device. Windows uses Flutter 3.50.3 / Dart 3.14.3; Apple device signing still requires macOS/Xcode and an Apple Developer account.
+- **Published status**: v1.1.8 (Build 11) is the latest public release with Android APK/AAB and an unsigned iOS IPA; [release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.8), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest).
+- **Working tree status (2026-12-14)**: v1.1.8 is published. GitHub CI and macOS iOS CI passed on commit `7c09cbc`, and the tagged workflow built all three public artifacts. The Android adaptive launcher icons now load the existing CineTrekker CT artwork. The APK/AAB use the configured release signing key; v1.1.7 users can update in place. The v1.1.6 APK was debug-signed, so those users must uninstall before installing v1.1.8; local-only data may be lost. The iOS IPA is unsigned and cannot be installed on a device. Apple device signing still requires macOS/Xcode and an Apple Developer account.
 
 ---
 

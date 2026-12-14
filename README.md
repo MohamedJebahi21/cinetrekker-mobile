@@ -22,20 +22,20 @@
 
 ## ⬇️ Download the latest release
 
-**CineTrekker v1.1.7** (Build 10) provides updated Android and iOS release artifacts. Android users can install the APK directly. The iOS IPA is an unsigned download and must be signed before it can be installed on an iPhone.
+**CineTrekker v1.1.8** (Build 11) fixes the Android launcher icon and provides updated Android and iOS release artifacts. Android users can install the APK directly. The iOS IPA is an unsigned download and must be signed before it can be installed on an iPhone.
 
 <div align="center">
 
-[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.7-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.7/cinetrekker-v1.1.7.apk)
-[![Download unsigned iOS IPA](https://img.shields.io/badge/Download%20unsigned%20iOS%20IPA-v1.1.7-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.7/cinetrekker-v1.1.7-unsigned.ipa)
+[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.8-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.8/cinetrekker-v1.1.8.apk)
+[![Download unsigned iOS IPA](https://img.shields.io/badge/Download%20unsigned%20iOS%20IPA-v1.1.8-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.8/cinetrekker-v1.1.8-unsigned.ipa)
 
-[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases)
+[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.8) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases)
 
 </div>
 
 To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders.
 
-**Upgrading from v1.1.6:** The previous APK was signed with Android's debug certificate, while v1.1.7 uses CineTrekker's release certificate. Android cannot install v1.1.7 over v1.1.6, so uninstall the old app first. Uninstalling removes data stored only on the device; account data synced to CineTrekker remains available after you sign in again.
+**Upgrading from v1.1.6:** That APK was signed with Android's debug certificate, while v1.1.7 and later use CineTrekker's release certificate. Android cannot install v1.1.8 over v1.1.6, so uninstall the old app first. Uninstalling removes data stored only on the device; account data synced to CineTrekker remains available after you sign in again. Users on v1.1.7 can update directly to v1.1.8.
 
 The unsigned IPA is downloadable by anyone, but iOS will not install it until it is signed with a valid identity and provisioning profile.
 
@@ -221,8 +221,8 @@ Scheduled episode reminders use the device's local timezone and are capped to th
 To prepare a release, update `pubspec.yaml`, `lib/core/constants/app_constants.dart`, and `CHANGELOG.md`, then create and push a new version tag that targets the release commit. Never describe a local version bump as released until CI and APK/AAB assets are verified:
 
 ```bash
-git tag v1.1.7
-git push origin v1.1.7
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
 The release workflow requires Android signing and backend secrets. It uploads the unsigned iOS IPA alongside the signed Android APK and AAB. The IPA is for download only until it is signed; GitHub cannot provide App Store installation or iOS code signing.

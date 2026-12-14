@@ -1,9 +1,14 @@
 # CineTrekker Android — Engineering Changelog
 
-## v1.1.8 — Unreleased
+## v1.1.8 — Published 2026-12-14
 
 ### Fixed
 - Repaired the Android adaptive launcher icons. Their foreground resources pointed back to the launcher icons themselves, so Android 8+ launchers could fall back to the generic Android placeholder. The adaptive icons now use the existing CineTrekker CT artwork.
+
+### Verification and release
+- Bumped the app to `1.1.8+11`. GitHub CI passed analysis, all tests, and an Android debug APK build; macOS iOS CI also passed on commit [`7c09cbc`](https://github.com/MohamedJebahi21/cinetrekker-mobile/commit/7c09cbc89fbdd9dcd8552d6e4cb6f7e7e5ac78f8).
+- Inspected the public APK: it identifies as `com.cinetrekker.android`, version `1.1.8` (build 11), display name `CineTrekker`; signature verification passed, and the adaptive icon XML resolves to `drawable/ic_launcher_foreground`.
+- The tagged release workflow built the signed Android APK/AAB and unsigned iOS IPA and published all three assets. [Release workflow](https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/49194727743) · [Public release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.8).
 
 ## v1.1.7 — Published 2026-12-14
 
