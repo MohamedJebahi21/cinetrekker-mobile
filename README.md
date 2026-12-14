@@ -9,9 +9,10 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.10%2B-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android)](https://developer.android.com)
+[![iOS](https://img.shields.io/badge/iOS-15.0%2B-000000?logo=apple)](https://developer.apple.com/ios/)
 [![License](https://img.shields.io/badge/License-Proprietary-red)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflow/status/MohamedJebahi21/cinetrekker-android/ci.yml?branch=main&label=CI&logo=github-actions&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-android/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/MohamedJebahi21/cinetrekker-android?label=Latest%20Release&color=success)](https://github.com/MohamedJebahi21/cinetrekker-android/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/MohamedJebahi21/cinetrekker-mobile/ci.yml?branch=main&label=CI&logo=github-actions&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MohamedJebahi21/cinetrekker-mobile?label=Latest%20Release&color=success)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest)
 
 *Discover. Track. Share.*
 
@@ -21,17 +22,18 @@
 
 ## ⬇️ Download the latest release
 
-**Latest verified GitHub release: CineTrekker v1.1.5** (Build 8), including native episode reminders. Download the APK directly to your Android device:
+**CineTrekker v1.1.7** (Build 10) provides updated Android and iOS release artifacts. Android users can install the APK directly. The iOS IPA is an unsigned download and must be signed before it can be installed on an iPhone.
 
 <div align="center">
 
-[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.5-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.5/cinetrekker-v1.1.5.apk)
+[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.7-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.7/cinetrekker-v1.1.7.apk)
+[![Download unsigned iOS IPA](https://img.shields.io/badge/Download%20unsigned%20iOS%20IPA-v1.1.7-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.7/cinetrekker-v1.1.7-unsigned.ipa)
 
-[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-android/releases)
+[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.7) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases)
 
 </div>
 
-To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders.
+To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders. The unsigned IPA is downloadable by anyone, but iOS will not install it until it is signed with a valid identity and provisioning profile.
 
 ---
 
@@ -120,8 +122,8 @@ lib/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/MohamedJebahi21/cinetrekker-android.git
-   cd cinetrekker-android
+   git clone https://github.com/MohamedJebahi21/cinetrekker-mobile.git
+   cd cinetrekker-mobile
    ```
 
 2. **Install dependencies**
@@ -210,16 +212,16 @@ Scheduled episode reminders use the device's local timezone and are capped to th
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Push / PR to `main` | Runs `flutter analyze` and `flutter test` |
 | [iOS CI](.github/workflows/ios-ci.yml) | Push / PR to `main` | macOS resolves dependencies, checks Dart formatting, analyzes/tests, and builds the checked-in Runner for an unsigned simulator app |
-| [Release](.github/workflows/release.yml) | Push tag `v*` | Builds obfuscated APK + AAB and creates a GitHub Release |
+| [Release](.github/workflows/release.yml) | Push tag `v*` | Builds the signed Android APK/AAB and an unsigned iOS device IPA; publishes only when all three builds succeed |
 
 To prepare a release, update `pubspec.yaml`, `lib/core/constants/app_constants.dart`, and `CHANGELOG.md`, then create and push a new version tag that targets the release commit. Never describe a local version bump as released until CI and APK/AAB assets are verified:
 
 ```bash
-git tag v1.1.6
-git push origin v1.1.6
+git tag v1.1.7
+git push origin v1.1.7
 ```
 
-The release workflow requires its documented GitHub Actions signing and backend secrets; it creates the release and uploads the APK and AAB. Verify CI and the release workflow before sharing the links.
+The release workflow requires Android signing and backend secrets. It uploads the unsigned iOS IPA alongside the signed Android APK and AAB. The IPA is for download only until it is signed; GitHub cannot provide App Store installation or iOS code signing.
 
 ---
 

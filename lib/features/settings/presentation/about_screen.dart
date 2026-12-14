@@ -77,12 +77,28 @@ class AboutScreen extends StatelessWidget {
           if (defaultTargetPlatform == TargetPlatform.iOS)
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
-              child: Text(
-                'App updates are delivered through the App Store or TestFlight.',
-                style: GoogleFonts.dmSans(
-                  fontSize: 13,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'The GitHub release includes an unsigned iOS IPA. It can be downloaded, but it must be signed before it can be installed on an iPhone.',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 13,
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.65,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(AppConstants.githubReleasesPageUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: const Text('View GitHub releases'),
+                  ),
+                ],
               ),
             )
           else

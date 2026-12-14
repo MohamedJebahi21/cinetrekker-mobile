@@ -11,8 +11,8 @@
   - Rich cinephile analytics (ratings distribution, watch time, 6-month viewing timeline, rank progression).
   - Offline-first reliability with optimistic local mutations and automated remote sync.
   - Flagship Android ergonomics: Material You styling, AMOLED pure black, haptic feedback, custom typography scaling, and TalkBack accessibility.
-- **Published status**: v1.1.5 (Build 8) is the last release verified in repository history; [release](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-android/releases/latest).
-- **Working tree status (2026-12-14)**: unreleased v1.1.6 feature work and iOS compatibility work are in progress. Do not describe them as published, CI-verified, or released. A permanent Flutter-generated iOS Runner is now present in the working tree. Windows uses Flutter 3.50.3 / Dart 3.14.3; Apple builds still require macOS and Xcode and have not been run here.
+- **Published status**: v1.1.6 (Build 9) is the latest public release with Android APK/AAB assets; [release](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6), [latest releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/latest).
+- **Working tree status (2026-12-14)**: v1.1.7 (Build 10) release preparation adds the permanent iOS Runner, cross-platform behavior, and a macOS unsigned device-IPA release job. The iOS simulator workflow passed on commit `fcac496`; release compilation for the iPhone device target remains pending. Apple signing is not configured, so the planned IPA is a downloadable unsigned artifact rather than an installable public iOS release. Windows uses Flutter 3.50.3 / Dart 3.14.3; iPhone builds require macOS and Xcode.
 
 ---
 

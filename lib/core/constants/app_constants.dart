@@ -1,16 +1,16 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appVersion = '1.1.6';
-  static const int buildNumber = 9;
+  static const String appVersion = '1.1.7';
+  static const int buildNumber = 10;
   static const String fullVersion = 'Version $appVersion (build $buildNumber)';
   static const String versionDisplay = 'v$appVersion';
 
-  static const String githubRepo = 'MohamedJebahi21/cinetrekker-android';
+  static const String githubRepo = 'MohamedJebahi21/cinetrekker-mobile';
   static const String githubReleasesLatestApiUrl =
-      'https://api.github.com/repos/MohamedJebahi21/cinetrekker-android/releases/latest';
+      'https://api.github.com/repos/MohamedJebahi21/cinetrekker-mobile/releases/latest';
   static const String githubReleasesPageUrl =
-      'https://github.com/MohamedJebahi21/cinetrekker-android/releases';
+      'https://github.com/MohamedJebahi21/cinetrekker-mobile/releases';
 
   static const String themeStorageKey = 'cinetrekker_theme_style';
   static const String textScaleStorageKey = 'cinetrekker_text_scale';

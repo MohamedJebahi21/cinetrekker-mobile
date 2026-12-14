@@ -1,19 +1,19 @@
 # CineTrekker Android QA Handoff
 
-> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.5](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
+> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.6](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
 
 
 ## Agent handoff update (2026-10-31)
 
-The last verified public release remains v1.1.5. A local v1.1.6 feature draft includes share-card/export/deletion UI changes; it is not release evidence. Before making a new QA or Play declaration, verify the code and the actual CI/release run. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
+The latest published release is v1.1.6 (Build 9), with public APK and AAB assets. The current v1.1.7 work adds the iOS project and an unsigned IPA artifact, which is downloadable but not directly installable without signing. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
 
-## Current published release: v1.1.5
+## Historical release v1.1.5 artifacts
 
-- Release page: https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5
-- Direct APK: https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.5/cinetrekker-v1.1.5.apk
-- App Bundle: https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.5/cinetrekker-v1.1.5.aab
-- CI run #49 passed analysis and all 62 automated tests: https://github.com/MohamedJebahi21/cinetrekker-android/actions/runs/39251141897
-- Release workflow #10 succeeded and uploaded both assets: https://github.com/MohamedJebahi21/cinetrekker-android/actions/runs/39251418864
+- Release page: https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5
+- Direct APK: https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.5/cinetrekker-v1.1.5.apk
+- App Bundle: https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.5/cinetrekker-v1.1.5.aab
+- CI run #49 passed analysis and all 62 automated tests: https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/39251141897
+- Release workflow #10 succeeded and uploaded both assets: https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/39251418864
 - APK SHA-256: `0b3d078e388803b60f0f3c46423469c1c793d8ffb6d480e48d8f98fe7cef22f8`
 - AAB SHA-256: `b26ab013e4519f496b7622e762c859a1347d4ea0aa115cc85592e73bc806b2b4`
 

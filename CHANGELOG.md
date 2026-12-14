@@ -1,6 +1,6 @@
 # CineTrekker Android — Engineering Changelog
 
-## Unreleased — v1.1.6 draft (iOS compatibility work; 2026-12-13)
+## Unreleased — v1.1.7 (cross-platform release prep; 2026-12-14)
 
 ### Android build-toolchain compatibility
 - Upgraded the Android Gradle wrapper to 9.3.1, AGP to 9.1.1, and external KGP to 2.4.10 to match Flutter 3.50.3 minimums; retained the existing Kotlin/DSL compatibility flags and Java 17 targets.
@@ -16,22 +16,25 @@
 - Generated a permanent Flutter iOS Runner, Xcode project/workspace, branded icon and launch assets, CineTrekker display name, provisional `com.cinetrekker.android` bundle ID, iOS 15.0 deployment target, and `cinetrekker` OAuth URL scheme.
 - Updated macOS iOS CI to use Flutter 3.50.3 and build the checked-in Runner for an unsigned simulator target; removed temporary project generation.
 - Regenerated `pubspec.lock` with Pub using Flutter 3.50.3 / Dart 3.14.3. Direct dependency constraints were not changed for this iOS project work.
+- Bumped the app to `1.1.7+10` because v1.1.6 is already published. The public GitHub repository is now `cinetrekker-mobile`; app update links target the new slug.
+- Reworked tag release CI so the public release is created only after the signed Android APK/AAB and unsigned iOS device build both succeed. The `.ipa` is explicitly marked unsigned and requires signing before iPhone installation.
 
 ### Verification status
 - Official Flutter 3.50.3 / Dart 3.14.3 was installed; `flutter pub get` passed. `dart format` passed on the 13 changed Dart files (0 files changed). `flutter analyze --no-fatal-infos` passed; plain `flutter analyze` exits nonzero on 49 infos (Flutter 3.50 Material/Cupertino deprecations and one existing const suggestion). `flutter test` passed all 71 tests.
 - Android debug and release APK builds and the release AAB build pass on Gradle 9.3.1 / AGP 9.1.1 / KGP 2.4.10 after the official SDK command-line tools were restored. The repository-wide Dart format check flags 46 untouched files, so iOS CI checks the changed compatibility Dart files only.
-- Windows has no macOS/Xcode, so the iOS simulator build and Apple device behavior remain unverified until macOS CI and physical-device testing. Simulator builds need no Apple signing identity; physical-device distribution requires Apple Developer signing and provisioning. No signing assets or credentials are committed.
-- Simulator builds require no Apple signing identity. Physical-device distribution still requires Apple Developer signing and provisioning; no signing assets or credentials are committed.
+- The iOS simulator workflow passed for commit `fcac496`; the new iPhoneOS release build and the v1.1.7 release assets remain pending until the tagged macOS and Android jobs complete.
+- No Apple Developer account is available. The iOS `.ipa` can be downloaded from GitHub but is unsigned and cannot install directly on an iPhone. Do not describe it as an installable public iOS app. No Apple signing assets or credentials are committed.
 
-## Unreleased — v1.1.6 draft (2026-10-31; not published)
+## v1.1.6 — Published 2026-11-01
 
 ### Added / changed in the local working tree
 - Added cinematic 9:16 PNG share-card flow and native text/link sharing from media details.
 - Added JSON snapshot sharing/copy and watched/watchlist CSV export from Settings. CSVs use RFC-4180 escaping; import compatibility with other products is not verified.
 - Added clearer app-data deletion confirmation and local reminder cancellation. The Android client deletes app-associated rows and signs out, but does **not** delete the Supabase Auth identity. Full identity deletion remains a server-side/product requirement.
 
-### Verification status
-- These changes are local, uncommitted, and not verified by Flutter analysis, tests, Android build, physical-device QA, or GitHub Actions. No v1.1.6 tag/release or APK/AAB link exists yet.
+### Published Android artifacts
+- [Public release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.6)
+- `cinetrekker-v1.1.6.apk` and `cinetrekker-v1.1.6.aab` are available from the release. This v1.1.6 release did not include an iOS artifact.
 
 ---
 
@@ -57,11 +60,11 @@
 
 ### Published v1.1.5 artifacts and verification
 
-- [Release page](https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.5)
-- [Download APK](https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.5/cinetrekker-v1.1.5.apk) — SHA-256: `0b3d078e388803b60f0f3c46423469c1c793d8ffb6d480e48d8f98fe7cef22f8`
-- [Download AAB](https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.5/cinetrekker-v1.1.5.aab) — SHA-256: `b26ab013e4519f496b7622e762c859a1347d4ea0aa115cc85592e73bc806b2b4`
-- [CI run #49](https://github.com/MohamedJebahi21/cinetrekker-android/actions/runs/39251141897): analysis passed and 62 tests passed.
-- [Release workflow #10](https://github.com/MohamedJebahi21/cinetrekker-android/actions/runs/39251418864): succeeded; both assets uploaded.
+- [Release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5)
+- [Download APK](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.5/cinetrekker-v1.1.5.apk) — SHA-256: `0b3d078e388803b60f0f3c46423469c1c793d8ffb6d480e48d8f98fe7cef22f8`
+- [Download AAB](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.5/cinetrekker-v1.1.5.aab) — SHA-256: `b26ab013e4519f496b7622e762c859a1347d4ea0aa115cc85592e73bc806b2b4`
+- [CI run #49](https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/39251141897): analysis passed and 62 tests passed.
+- [Release workflow #10](https://github.com/MohamedJebahi21/cinetrekker-mobile/actions/runs/39251418864): succeeded; both assets uploaded.
 
 > CI and release build results do not replace physical-device validation. Exact-alarm permission behavior, device-local timezone accuracy, reboot restoration, notification tap routing, and actual notification delivery still require device testing.
 

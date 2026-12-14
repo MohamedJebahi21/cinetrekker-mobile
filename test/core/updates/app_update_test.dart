@@ -73,8 +73,10 @@ void main() {
         latestVersion: '1.1.4',
         releaseTitle: 'CineTrekker v1.1.4',
         releaseNotes: 'Fixed bugs and added features',
-        releaseUrl: 'https://github.com/MohamedJebahi21/cinetrekker-android/releases/tag/v1.1.4',
-        apkDownloadUrl: 'https://github.com/MohamedJebahi21/cinetrekker-android/releases/download/v1.1.4/cinetrekker.apk',
+        releaseUrl:
+            'https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.4',
+        apkDownloadUrl:
+            'https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.4/cinetrekker.apk',
         hasUpdate: true,
       );
 
