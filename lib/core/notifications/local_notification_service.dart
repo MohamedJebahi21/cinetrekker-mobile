@@ -6,6 +6,44 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../reminders/episode_reminder_models.dart';
 
+class ReminderScheduleResult {
+  const ReminderScheduleResult({
+    required this.initialized,
+    required this.notificationsEnabled,
+    required this.exactAlarmsAllowed,
+    required this.requestedCount,
+    required this.scheduledCount,
+    required this.failedCount,
+  });
+
+  final bool initialized;
+  final bool notificationsEnabled;
+  final bool exactAlarmsAllowed;
+  final int requestedCount;
+  final int scheduledCount;
+  final int failedCount;
+
+  bool get isReady => initialized && notificationsEnabled && failedCount == 0;
+  bool get usesInexactAndroidScheduling =>
+      defaultTargetPlatform == TargetPlatform.android && !exactAlarmsAllowed;
+
+  String? get userMessage {
+    if (!initialized) {
+      return 'Episode reminders could not be prepared. Try again later.';
+    }
+    if (!notificationsEnabled) {
+      return 'Notifications are off for CineTrekker. Enable them in system settings to receive episode reminders.';
+    }
+    if (failedCount > 0) {
+      return 'Some episode reminders could not be scheduled. Review the reminder settings and try again.';
+    }
+    if (usesInexactAndroidScheduling) {
+      return 'Reminders are on, but Android may deliver them later because exact alarm access is off.';
+    }
+    return null;
+  }
+}
+
 /// Service responsible for managing native operating system notifications
 /// on Android (and cross-platform fallbacks) for upcoming TV episodes.
 class LocalNotificationService {
@@ -27,8 +65,16 @@ class LocalNotificationService {
   Future<bool>? _initializationFuture;
 
   void Function(String? payload)? onNotificationTapped;
+  bool Function(String? payload)? _notificationRouteHandler;
   String? _pendingRoute;
   String? get pendingRoute => _pendingRoute;
+
+  /// Installs the app's navigation handler and drains a cold-start notification
+  /// route once the router is ready.
+  void setNotificationTapHandler(bool Function(String? payload)? handler) {
+    _notificationRouteHandler = handler;
+    _dispatchPendingRoute();
+  }
 
   /// Generates a deterministic notification ID for a given showId.
   static int generateNotificationId(int showId) => showId.abs() % 1000000;
@@ -194,6 +240,7 @@ class LocalNotificationService {
         final payload = launchDetails.notificationResponse?.payload;
         if (payload != null && payload.isNotEmpty) {
           _pendingRoute = payload;
+          _dispatchPendingRoute();
         }
       }
 
@@ -208,7 +255,28 @@ class LocalNotificationService {
   void _handleNotificationResponse(String? payload) {
     if (payload == null || payload.trim().isEmpty) return;
     _pendingRoute = payload;
-    onNotificationTapped?.call(payload);
+    _dispatchPendingRoute();
+  }
+
+  /// Queues a route opened from a remote notification until GoRouter is ready.
+  void handleExternalNotificationTap(String? payload) {
+    _handleNotificationResponse(payload);
+  }
+
+  void _dispatchPendingRoute() {
+    final route = _pendingRoute;
+    if (route == null || route.isEmpty) return;
+
+    final routeHandler = _notificationRouteHandler;
+    if (routeHandler != null) {
+      if (routeHandler(route)) _pendingRoute = null;
+      return;
+    }
+
+    final legacyHandler = onNotificationTapped;
+    if (legacyHandler == null) return;
+    _pendingRoute = null;
+    legacyHandler(route);
   }
 
   /// Consumes and clears any pending route resulting from a notification tap.
@@ -249,6 +317,44 @@ class LocalNotificationService {
     }
   }
 
+  /// Checks or requests Android's special exact-alarm access.
+  ///
+  /// Notifications still use an inexact schedule if the user declines.
+  Future<bool> requestExactAlarmPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      if (!await initialize()) return false;
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (androidPlugin == null) return false;
+      final canSchedule = await androidPlugin.canScheduleExactNotifications();
+      if (canSchedule == true) return true;
+      await androidPlugin.requestExactAlarmsPermission();
+      return await androidPlugin.canScheduleExactNotifications() ?? false;
+    } catch (e) {
+      debugPrint(
+        '[LocalNotifications] Exact alarm permission request failed: $e',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> canScheduleExactAlarms() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      if (!await initialize()) return false;
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await androidPlugin?.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Checks if notifications are currently enabled for this app.
   Future<bool> areNotificationsEnabled() async {
     try {
@@ -283,8 +389,13 @@ class LocalNotificationService {
     bool quietHoursEnabled = false,
     int quietHoursStart = 22,
     int quietHoursEnd = 8,
+    bool? exactAlarmsAllowed,
+    bool? notificationsEnabled,
   }) async {
     if (!await initialize()) return false;
+    final permissionIsGranted =
+        notificationsEnabled ?? await areNotificationsEnabled();
+    if (!permissionIsGranted) return false;
     final airDate = item.airDateTime;
     if (airDate == null) return false;
 
@@ -315,6 +426,8 @@ class LocalNotificationService {
       }
 
       final tzScheduled = tz.TZDateTime.from(scheduled, tz.local);
+      final canUseExactAlarms =
+          exactAlarmsAllowed ?? await canScheduleExactAlarms();
       final title = '${item.showName} airs ${item.isToday ? "today" : "soon"}!';
       final body = item.episodeName != null && item.episodeName!.isNotEmpty
           ? '${item.episodeName} airs on ${item.airDate}'
@@ -344,7 +457,7 @@ class LocalNotificationService {
         body: body,
         scheduledDate: tzScheduled,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: scheduleModeForExactAlarmAccess(canUseExactAlarms),
         payload: '/tv/${item.showId}',
       );
       return true;
@@ -353,6 +466,12 @@ class LocalNotificationService {
       return false;
     }
   }
+
+  @visibleForTesting
+  static AndroidScheduleMode scheduleModeForExactAlarmAccess(bool allowed) =>
+      allowed
+      ? AndroidScheduleMode.exactAllowWhileIdle
+      : AndroidScheduleMode.inexactAllowWhileIdle;
 
   /// Cancels an existing notification for a given showId.
   Future<void> cancelReminder(int showId) async {
@@ -369,7 +488,7 @@ class LocalNotificationService {
   }
 
   /// Cancels and synchronizes scheduled notifications for all active upcoming shows.
-  Future<void> syncReminders({
+  Future<ReminderScheduleResult> syncReminders({
     required List<EpisodeReminderItem> items,
     required int leadDays,
     required int reminderHour,
@@ -377,22 +496,63 @@ class LocalNotificationService {
     required int quietHoursStart,
     required int quietHoursEnd,
   }) async {
-    if (!await initialize()) return;
+    final initialized = await initialize();
+    if (!initialized) {
+      return const ReminderScheduleResult(
+        initialized: false,
+        notificationsEnabled: false,
+        exactAlarmsAllowed: false,
+        requestedCount: 0,
+        scheduledCount: 0,
+        failedCount: 0,
+      );
+    }
+    final notificationsEnabled = await areNotificationsEnabled();
+    final exactAlarmsAllowed = await canScheduleExactAlarms();
+    if (!notificationsEnabled) {
+      await cancelAllReminders();
+      return ReminderScheduleResult(
+        initialized: true,
+        notificationsEnabled: false,
+        exactAlarmsAllowed: exactAlarmsAllowed,
+        requestedCount: 0,
+        scheduledCount: 0,
+        failedCount: 0,
+      );
+    }
+
     await cancelAllReminders();
     final candidates = selectRemindersForScheduling(
       items,
       limitForIos: defaultTargetPlatform == TargetPlatform.iOS,
     );
+    var scheduledCount = 0;
+    var failedCount = 0;
     for (final item in candidates) {
-      await scheduleEpisodeReminder(
+      final scheduled = await scheduleEpisodeReminder(
         item: item,
         leadDays: leadDays,
         reminderHour: reminderHour,
         quietHoursEnabled: quietHoursEnabled,
         quietHoursStart: quietHoursStart,
         quietHoursEnd: quietHoursEnd,
+        exactAlarmsAllowed: exactAlarmsAllowed,
+        notificationsEnabled: true,
       );
+      if (scheduled) {
+        scheduledCount++;
+      } else {
+        failedCount++;
+      }
     }
+    return ReminderScheduleResult(
+      initialized: true,
+      notificationsEnabled: true,
+      exactAlarmsAllowed: exactAlarmsAllowed,
+      requestedCount: candidates.length,
+      scheduledCount: scheduledCount,
+      failedCount: failedCount,
+    );
   }
 
   /// Posts an immediate test notification to verify sound, icon, and channel setup.
@@ -400,9 +560,11 @@ class LocalNotificationService {
     required String title,
     required String body,
     String? payload,
+    int notificationId = 999999,
   }) async {
     try {
       if (!await initialize()) return false;
+      if (!await areNotificationsEnabled()) return false;
       const androidDetails = AndroidNotificationDetails(
         episodeChannelId,
         episodeChannelName,
@@ -422,7 +584,7 @@ class LocalNotificationService {
       );
 
       await _plugin.show(
-        id: 999999,
+        id: notificationId,
         title: title,
         body: body,
         notificationDetails: details,

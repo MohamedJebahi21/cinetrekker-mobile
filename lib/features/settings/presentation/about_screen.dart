@@ -4,20 +4,22 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/updates/app_update_controller.dart';
 import '../../../core/updates/app_update_modal.dart';
 
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'About',
+          l10n.translate('about_title'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -65,7 +67,7 @@ class AboutScreen extends StatelessWidget {
                       style: GoogleFonts.dmSans(
                         fontSize: 12,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.6,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
@@ -81,7 +83,7 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'The GitHub release includes an unsigned iOS IPA. It can be downloaded, but it must be signed before it can be installed on an iPhone.',
+                    l10n.translate('about_ios_unsigned_note'),
                     style: GoogleFonts.dmSans(
                       fontSize: 13,
                       color: theme.colorScheme.onSurface.withValues(
@@ -96,7 +98,7 @@ class AboutScreen extends StatelessWidget {
                       mode: LaunchMode.externalApplication,
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                    label: const Text('View GitHub releases'),
+                    label: Text(l10n.translate('about_view_releases')),
                   ),
                 ],
               ),
@@ -120,8 +122,11 @@ class AboutScreen extends StatelessWidget {
                           : const Icon(Icons.system_update_rounded, size: 18),
                       label: Text(
                         updateState.hasUpdate
-                            ? 'Update Available (v${updateState.updateInfo?.latestVersion})'
-                            : 'Check for Updates',
+                            ? l10n.translate('about_update_available', {
+                                'version':
+                                    updateState.updateInfo?.latestVersion ?? '',
+                              })
+                            : l10n.translate('about_check_updates'),
                         style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -136,7 +141,7 @@ class AboutScreen extends StatelessWidget {
               },
             ),
           Text(
-            'About CineTrekker and the connected viewing ecosystem',
+            l10n.translate('about_subtitle'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -146,49 +151,49 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          const _PolicyCard(
-            title: 'What CineTrekker Is',
+          _PolicyCard(
+            title: l10n.translate('about_what_title'),
             items: [
-              'CineTrekker is a personal movie and TV companion for tracking what you want to watch, what you have watched, and how you organize your viewing life.',
-              'The CineTrekker app is part of a broader ecosystem that can sync with your account across supported platforms.',
+              l10n.translate('about_what_body_1'),
+              l10n.translate('about_what_body_2'),
             ],
           ),
-          const _PolicyCard(
-            title: 'Core Features',
+          _PolicyCard(
+            title: l10n.translate('about_features_title'),
             items: [
-              'Build and manage watchlists, watched history, episode progress, favorites, and custom collections.',
-              'Discover titles, follow shows, and keep your library organized with ratings, filters, and safety preferences.',
-              'Connect social activity such as follows and notifications when those features are enabled for your account.',
+              l10n.translate('about_features_body_1'),
+              l10n.translate('about_features_body_2'),
+              l10n.translate('about_features_body_3'),
             ],
           ),
-          const _PolicyCard(
-            title: 'Designed for Real Viewing Habits',
+          _PolicyCard(
+            title: l10n.translate('about_habits_title'),
             items: [
-              'CineTrekker focuses on practical tracking rather than replacing your streaming subscriptions.',
-              'Accessibility, language, and content-safety controls help tailor the experience to your household and preferences.',
-              'Export and deletion tools in Settings give you control over the data stored with your account.',
+              l10n.translate('about_habits_body_1'),
+              l10n.translate('about_habits_body_2'),
+              l10n.translate('about_habits_body_3'),
             ],
           ),
-          const _PolicyCard(
-            title: 'Data and Sync',
+          _PolicyCard(
+            title: l10n.translate('about_sync_title'),
             items: [
-              'Signed-in users can sync library data, profile settings, and preferences with CineTrekker backend services.',
-              'Guest or offline use may keep some data on-device until you sign in or clear local storage.',
-              'Movie and TV metadata is sourced from trusted third-party providers and may update independently of your lists.',
+              l10n.translate('about_sync_body_1'),
+              l10n.translate('about_sync_body_2'),
+              l10n.translate('about_sync_body_3'),
             ],
           ),
-          const _PolicyCard(
-            title: 'Open Development',
+          _PolicyCard(
+            title: l10n.translate('about_development_title'),
             items: [
-              'CineTrekker continues to evolve with improvements to discovery, collections, social features, and cross-device parity.',
-              'Feature availability can vary between web and mobile while new capabilities roll out.',
+              l10n.translate('about_development_body_1'),
+              l10n.translate('about_development_body_2'),
             ],
           ),
-          const _PolicyCard(
-            title: 'Legal and Support',
+          _PolicyCard(
+            title: l10n.translate('about_legal_title'),
             items: [
-              'Review the Privacy Policy, Terms of Use, and Cookie Policy from Settings for how data is handled.',
-              'Questions, feedback, and support requests can be sent through the CineTrekker website feedback page.',
+              l10n.translate('about_legal_body_1'),
+              l10n.translate('about_legal_body_2'),
             ],
           ),
           // ── TMDB Attribution (required by TMDB API Terms of Use) ───────
@@ -207,7 +212,7 @@ class AboutScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Powered by TMDB',
+                  l10n.translate('about_tmdb_powered'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -216,7 +221,7 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                  l10n.translate('about_tmdb_disclaimer'),
                   style: GoogleFonts.dmSans(
                     fontSize: 13.5,
                     height: 1.5,
@@ -234,15 +239,17 @@ class AboutScreen extends StatelessWidget {
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Could not open browser.'),
+                          SnackBar(
+                            content: Text(
+                              l10n.translate('about_browser_error'),
+                            ),
                           ),
                         );
                       }
                     }
                   },
                   icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                  label: const Text('Visit themoviedb.org'),
+                  label: Text(l10n.translate('about_visit_tmdb')),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 40),
                     padding: const EdgeInsets.symmetric(

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../../../core/motion/haptic_service.dart';
 import '../../../core/auth/auth_controller.dart';
@@ -36,7 +37,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   bool _isLoading = true;
   bool _isFollowing = false;
   bool _followBusy = false;
-  String? _error;
+  String? _errorKey;
 
   CineTrekkerAuthUser? get _currentUser =>
       ref.read(authControllerProvider).valueOrNull?.user;
@@ -53,13 +54,13 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     if (widget.userId.trim().isEmpty) {
       setState(() {
         _isLoading = false;
-        _error = 'This profile could not be found.';
+        _errorKey = 'public_profile_not_found';
       });
       return;
     }
     setState(() {
       _isLoading = true;
-      _error = null;
+      _errorKey = null;
     });
     try {
       final profile = await ProfileRepository(
@@ -70,7 +71,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
       if (profile == null) {
         setState(() {
           _isLoading = false;
-          _error = 'This profile does not exist or is private.';
+          _errorKey = 'public_profile_private_or_missing';
         });
         return;
       }
@@ -138,11 +139,11 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         _isFollowing = following;
         _isLoading = false;
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'Unable to load this profile: $error';
+        _errorKey = 'public_profile_load_error';
       });
     }
   }
@@ -150,6 +151,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   Future<void> _toggleFollow() async {
     final session = ref.read(authControllerProvider).valueOrNull;
     final social = ref.read(socialRepositoryProvider);
+    final l10n = ref.read(appLocalizationsProvider);
     if (session == null) {
       if (mounted) unawaited(context.push('/auth'));
       return;
@@ -168,11 +170,11 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         _isFollowing = !_isFollowing;
         _followBusy = false;
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _followBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update follow status: $error')),
+        SnackBar(content: Text(l10n.translate('public_profile_follow_error'))),
       );
     }
   }
@@ -196,23 +198,24 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = ref.watch(appLocalizationsProvider);
 
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(
           title: Text(
-            'Profile',
+            l10n.translate('profile'),
             style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
           ),
         ),
         body: const Center(child: CircularProgressIndicator.adaptive()),
       );
     }
-    if (_error != null || _profile == null) {
+    if (_errorKey != null || _profile == null) {
       return Scaffold(
         appBar: AppBar(
           title: Text(
-            'Profile',
+            l10n.translate('profile'),
             style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
           ),
         ),
@@ -225,11 +228,11 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 Icon(
                   Icons.person_off_outlined,
                   size: 56,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  _error ?? 'Profile not found.',
+                  l10n.translate(_errorKey ?? 'public_profile_not_found'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.dmSans(fontSize: 14),
                 ),
@@ -238,7 +241,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                   onPressed: () => context.go('/'),
                   icon: const Icon(Icons.home_outlined),
                   label: Text(
-                    'Go to home',
+                    l10n.translate('home'),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -261,7 +264,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          profile.displayName ?? 'Profile',
+          profile.displayName ?? l10n.translate('profile'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -307,7 +310,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             Text(
               profile.displayName?.trim().isNotEmpty == true
                   ? profile.displayName!.trim()
-                  : 'CineTrekker user',
+                  : l10n.translate('public_profile_user'),
               textAlign: TextAlign.center,
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 22,
@@ -360,7 +363,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                           size: 18,
                         ),
                   label: Text(
-                    _isFollowing ? 'Unfollow' : 'Follow',
+                    l10n.translate(
+                      _isFollowing ? 'public_profile_unfollow' : 'follow',
+                    ),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -369,6 +374,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             if (canShowStats) ...[
               const SizedBox(height: 24),
               _StatsCard(
+                l10n: l10n,
                 watchedCount: _watchedCount,
                 movieCount: _movieCount,
                 tvCount: _tvCount,
@@ -377,7 +383,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             ],
             const SizedBox(height: 24),
             Text(
-              'Recently watched',
+              l10n.translate('public_profile_recently_watched'),
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -387,19 +393,26 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             ),
             const SizedBox(height: 12),
             if (canShowWatched && _recentWatched.isNotEmpty)
-              ..._recentWatched.map((item) => _WatchedRow(item: item))
+              ..._recentWatched.map(
+                (item) => _WatchedRow(
+                  item: item,
+                  watchedAtLabel: l10n.translate('public_profile_watched_at', {
+                    'date': item.watchedAt.toString(),
+                  }),
+                ),
+              )
             else
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: _glassCard(theme, isDark),
                 child: Text(
                   _isOwnProfile
-                      ? 'No watched items yet.'
-                      : 'This user’s watched activity is not public.',
+                      ? l10n.translate('watched_empty')
+                      : l10n.translate('public_profile_activity_private'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.dmSans(
                     fontSize: 13,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
               ),
@@ -412,12 +425,14 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
 
 class _StatsCard extends StatelessWidget {
   const _StatsCard({
+    required this.l10n,
     required this.watchedCount,
     required this.movieCount,
     required this.tvCount,
     required this.watchlistCount,
   });
 
+  final AppLocalizations l10n;
   final int watchedCount;
   final int movieCount;
   final int tvCount;
@@ -445,10 +460,10 @@ class _StatsCard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _Stat(label: 'Watched', value: watchedCount),
-          _Stat(label: 'Movies', value: movieCount),
-          _Stat(label: 'TV shows', value: tvCount),
-          _Stat(label: 'Watchlist', value: watchlistCount),
+          _Stat(label: l10n.translate('watched'), value: watchedCount),
+          _Stat(label: l10n.translate('movies'), value: movieCount),
+          _Stat(label: l10n.translate('tv_shows'), value: tvCount),
+          _Stat(label: l10n.translate('watchlist'), value: watchlistCount),
         ],
       ),
     );
@@ -480,7 +495,7 @@ class _Stat extends StatelessWidget {
           label,
           style: GoogleFonts.dmSans(
             fontSize: 11,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
       ],
@@ -489,9 +504,10 @@ class _Stat extends StatelessWidget {
 }
 
 class _WatchedRow extends StatelessWidget {
-  const _WatchedRow({required this.item});
+  const _WatchedRow({required this.item, required this.watchedAtLabel});
 
   final UserMediaItem item;
+  final String watchedAtLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -509,7 +525,10 @@ class _WatchedRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: theme.cardTheme.color ?? theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant,
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.03),
@@ -527,7 +546,9 @@ class _WatchedRow extends StatelessWidget {
                       height: 56,
                       fit: BoxFit.cover,
                       borderRadius: BorderRadius.circular(8),
-                      errorIcon: item.mediaType == 'tv' ? Icons.tv_outlined : Icons.movie_outlined,
+                      errorIcon: item.mediaType == 'tv'
+                          ? Icons.tv_outlined
+                          : Icons.movie_outlined,
                     )
                   : ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -546,10 +567,12 @@ class _WatchedRow extends StatelessWidget {
               subtitle: item.watchedAt == null
                   ? null
                   : Text(
-                      'Watched ${item.watchedAt}',
+                      watchedAtLabel,
                       style: GoogleFonts.dmSans(
                         fontSize: 11,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.72,
+                        ),
                       ),
                     ),
               trailing: Icon(

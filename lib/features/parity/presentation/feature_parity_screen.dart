@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/api/tmdb_api_service.dart';
 import '../../../core/errors/app_error_messages.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/models/media_models.dart';
 import '../../../core/motion/haptic_service.dart';
@@ -43,6 +44,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   String _selectedAwardMode = 'oscars';
   int? _selectedTimelineMonthIndex;
   int? _selectedRatingBucket;
+  bool _recommendationsAreGeneric = false;
 
   final List<Map<String, dynamic>> _genreList = [
     {
@@ -127,23 +129,23 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   final List<Map<String, String>> _awardsList = [
     {
       'id': 'oscars',
-      'name': 'Academy Awards',
-      'desc': 'Best Picture & Directing winners',
+      'name': 'Top Rated',
+      'desc': 'Highly rated films with broad audience voting',
     },
     {
       'id': 'cannes',
-      'name': 'Cannes Palme d\'Or',
-      'desc': 'World cinema festival masters',
+      'name': 'International Cinema',
+      'desc': 'Highly rated films in selected international languages',
     },
     {
       'id': 'globes',
-      'name': 'Golden Globes',
-      'desc': 'Film & television achievements',
+      'name': 'Audience Favorites',
+      'desc': 'Movies with strong audience ratings',
     },
     {
       'id': 'bafta',
-      'name': 'BAFTA Film',
-      'desc': 'British Academy award winners',
+      'name': 'British Cinema',
+      'desc': 'Highly rated films produced in the United Kingdom',
     },
   ];
 
@@ -171,19 +173,19 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
 
       if (widget.mode == 'calendar' || widget.mode == 'upcoming') {
         final followedShows = await library.getFollowedShows();
-        final futures = followedShows.take(8).map<Future<TmdbMediaDetails?>>(
-          (show) async {
-            try {
-              return await tmdb.details(
-                mediaType: 'tv',
-                mediaId: show.showId,
-                language: language,
-              );
-            } catch (_) {
-              return null;
-            }
-          },
-        );
+        final futures = followedShows.take(8).map<Future<TmdbMediaDetails?>>((
+          show,
+        ) async {
+          try {
+            return await tmdb.details(
+              mediaType: 'tv',
+              mediaId: show.showId,
+              language: language,
+            );
+          } catch (_) {
+            return null;
+          }
+        });
         final results = await Future.wait(futures);
         calendarShows.addAll(results.whereType<TmdbMediaDetails>());
       }
@@ -197,13 +199,15 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         _calendarShows = calendarShows;
         _libraryItems = widget.mode == 'print-watchlist' ? watchlist : watched;
         _items = response;
+        _recommendationsAreGeneric =
+            widget.mode == 'recommendations' && watched.isEmpty;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = describeAppError(error);
+        _error = appErrorMessageKey(error);
       });
     }
   }
@@ -236,7 +240,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         )).results;
       case 'calendar':
       case 'upcoming':
-        return (await tmdb.nowPlayingMovies(language: language)).results;
+        return (await tmdb.upcomingMovies(language: language)).results;
       case 'genres':
         final genreId = _selectedGenreId ?? 28;
         return (await tmdb.discover(
@@ -359,6 +363,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = ref.watch(appLocalizationsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -406,6 +411,21 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 _buildStatsView(theme, isDark),
             ],
 
+            if (widget.mode == 'recommendations' &&
+                !_loading &&
+                _error == null &&
+                _recommendationsAreGeneric)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Add watched titles for personalized recommendations. These are trending picks for now.',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+
             if (widget.mode != 'quests' &&
                 widget.mode != 'stats' &&
                 widget.mode != 'enhanced-stats') ...[
@@ -417,7 +437,10 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
               else if (_error != null)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: AppErrorCard(message: _error!, onRetry: _load),
+                  child: AppErrorCard(
+                    message: l10n.translate(_error!),
+                    onRetry: _load,
+                  ),
                 )
               else if (_items.isEmpty)
                 Padding(
@@ -429,12 +452,12 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                           Icons.movie_filter_outlined,
                           size: 48,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.35,
+                            alpha: 0.72,
                           ),
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'No titles found.',
+                          l10n.translate('no_titles_found'),
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -444,7 +467,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                         const SizedBox(height: 16),
                         FilledButton(
                           onPressed: _load,
-                          child: const Text('Refresh'),
+                          child: Text(l10n.translate('refresh')),
                         ),
                       ],
                     ),
@@ -538,11 +561,14 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   }
 
   Widget _buildAwardsHeader(ThemeData theme) {
+    final selectedOption = _awardsList.firstWhere(
+      (option) => option['id'] == _selectedAwardMode,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Award-Winning Cinema',
+          'Curated Cinema',
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -556,11 +582,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           children: _awardsList.map((a) {
             final isSelected = _selectedAwardMode == a['id'];
             return ChoiceChip(
-              avatar: const Icon(
-                Icons.emoji_events_rounded,
-                size: 16,
-                color: Color(0xFFFFB300),
-              ),
+              avatar: const Icon(Icons.local_movies_outlined, size: 16),
               label: Text(a['name']!),
               selected: isSelected,
               onSelected: (_) {
@@ -569,6 +591,14 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
               },
             );
           }).toList(),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          selectedOption['desc']!,
+          style: GoogleFonts.dmSans(
+            fontSize: 12,
+            color: theme.colorScheme.onSurface,
+          ),
         ),
       ],
     );
@@ -579,7 +609,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Release Calendar & TV Schedule',
+          'Upcoming Releases & Tracked Shows',
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -588,16 +618,16 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Track upcoming theatrical debuts and returning TV series.',
+          'Browse upcoming movie releases and the next episodes announced for your followed shows.',
           style: GoogleFonts.dmSans(
             fontSize: 12.5,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
         if (_calendarShows.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
-            'Your Tracked Series Schedule',
+            'Your Followed Shows (up to 8)',
             style: GoogleFonts.spaceGrotesk(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -658,6 +688,27 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                               ),
                             ),
                           ),
+                          if (show.nextEpisodeToAir != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                              child: Text(
+                                [
+                                  'S${show.nextEpisodeToAir!.seasonNumber} E${show.nextEpisodeToAir!.episodeNumber}',
+                                  if (show.nextEpisodeToAir!.airDate != null &&
+                                      show
+                                          .nextEpisodeToAir!
+                                          .airDate!
+                                          .isNotEmpty)
+                                    show.nextEpisodeToAir!.airDate!,
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 10,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -668,7 +719,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Theatrical & Now Playing Calendar',
+            'Upcoming Movie Releases',
             style: GoogleFonts.spaceGrotesk(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -724,7 +775,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 'Complete challenges this month to earn XP and level up your trek rank.',
                 style: GoogleFonts.dmSans(
                   fontSize: 13,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
               ),
               const SizedBox(height: 16),
@@ -765,11 +816,21 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
 
     // Compute average rating
     final ratedItems = _libraryItems
-        .where((i) => (i.rating != null && i.rating! > 0) || (i.voteAverage != null && i.voteAverage! > 0))
+        .where(
+          (i) =>
+              (i.rating != null && i.rating! > 0) ||
+              (i.voteAverage != null && i.voteAverage! > 0),
+        )
         .toList();
     final double avgRating = ratedItems.isNotEmpty
-        ? ratedItems.map((i) => i.rating ?? i.voteAverage ?? 0).reduce((a, b) => a + b) /
-            ratedItems.length
+        ? ratedItems
+                  .map(
+                    (item) => item.rating != null && item.rating! > 0
+                        ? item.rating!
+                        : item.voteAverage ?? 0,
+                  )
+                  .reduce((a, b) => a + b) /
+              ratedItems.length
         : 0.0;
 
     // Cinephile Milestone Tier
@@ -806,7 +867,20 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
 
     // Monthly Timeline Data (past 6 months)
     final now = DateTime.now();
-    final monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final timelineData = <Map<String, dynamic>>[];
     for (int i = 5; i >= 0; i--) {
       final monthDate = DateTime(now.year, now.month - i, 1);
@@ -823,11 +897,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           }
         }
       }
-      timelineData.add({
-        'label': mName,
-        'year': mYear,
-        'count': count,
-      });
+      timelineData.add({'label': mName, 'year': mYear, 'count': count});
     }
 
     // Calculate max count for timeline normalization
@@ -872,8 +942,12 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                theme.colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.15),
-                theme.colorScheme.primary.withValues(alpha: isDark ? 0.05 : 0.02),
+                theme.colorScheme.primary.withValues(
+                  alpha: isDark ? 0.25 : 0.15,
+                ),
+                theme.colorScheme.primary.withValues(
+                  alpha: isDark ? 0.05 : 0.02,
+                ),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -888,10 +962,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
             children: [
               Row(
                 children: [
-                  Text(
-                    tierBadge,
-                    style: const TextStyle(fontSize: 28),
-                  ),
+                  Text(tierBadge, style: const TextStyle(fontSize: 28)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -917,7 +988,10 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(20),
@@ -940,7 +1014,9 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                   value: tierProgress,
                   minHeight: 6,
                   backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    theme.colorScheme.primary,
+                  ),
                 ),
               ),
             ],
@@ -978,7 +1054,9 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
             Expanded(
               child: _StatMetricBox(
                 label: 'Average Score',
-                value: avgRating > 0 ? '${avgRating.toStringAsFixed(1)} ★' : 'N/A',
+                value: avgRating > 0
+                    ? '${avgRating.toStringAsFixed(1)} ★'
+                    : 'N/A',
                 sub: '${ratedItems.length} rated titles',
                 theme: theme,
                 isDark: isDark,
@@ -1024,7 +1102,9 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                     'Last 6 Months',
                     style: GoogleFonts.dmSans(
                       fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
                 ],
@@ -1038,8 +1118,9 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                     final item = timelineData[idx];
                     final count = item['count'] as int;
                     final isSelected = _selectedTimelineMonthIndex == idx;
-                    final double fraction =
-                        maxTimelineCount > 0 ? (count / maxTimelineCount).clamp(0.08, 1.0) : 0.08;
+                    final double fraction = maxTimelineCount > 0
+                        ? (count / maxTimelineCount).clamp(0.08, 1.0)
+                        : 0.08;
 
                     return Expanded(
                       child: GestureDetector(
@@ -1059,10 +1140,14 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                                 '$count',
                                 style: GoogleFonts.spaceGrotesk(
                                   fontSize: 11,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: isSelected
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                      : theme.colorScheme.onSurface.withValues(
+                                          alpha: 0.72,
+                                        ),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -1072,10 +1157,15 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                                 decoration: BoxDecoration(
                                   color: isSelected
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.primary.withValues(alpha: 0.35),
+                                      : theme.colorScheme.primary.withValues(
+                                          alpha: 0.35,
+                                        ),
                                   borderRadius: BorderRadius.circular(6),
                                   border: isSelected
-                                      ? Border.all(color: Colors.white, width: 1.5)
+                                      ? Border.all(
+                                          color: Colors.white,
+                                          width: 1.5,
+                                        )
                                       : null,
                                 ),
                               ),
@@ -1084,10 +1174,14 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                                 item['label'] as String,
                                 style: GoogleFonts.dmSans(
                                   fontSize: 11,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: isSelected
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                      : theme.colorScheme.onSurface.withValues(
+                                          alpha: 0.72,
+                                        ),
                                 ),
                               ),
                             ],
@@ -1101,14 +1195,21 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
               if (_selectedTimelineMonthIndex != null) ...[
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.insights_rounded, size: 16, color: theme.colorScheme.primary),
+                      Icon(
+                        Icons.insights_rounded,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         '${timelineData[_selectedTimelineMonthIndex!]['count']} titles watched in ${timelineData[_selectedTimelineMonthIndex!]['label']} ${timelineData[_selectedTimelineMonthIndex!]['year']}',
@@ -1151,7 +1252,7 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 'Breakdown of your logged ratings',
                 style: GoogleFonts.dmSans(
                   fontSize: 12,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1159,97 +1260,127 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 final b = ratingBuckets[idx];
                 final count = b['count'] as int;
                 final isSelected = _selectedRatingBucket == idx;
-                final double fraction =
-                    maxBucketCount > 0 ? (count / maxBucketCount).clamp(0.04, 1.0) : 0.04;
-                final percentage =
-                    ratedItems.isNotEmpty ? (count / ratedItems.length * 100).toInt() : 0;
+                final double fraction = maxBucketCount > 0
+                    ? (count / maxBucketCount).clamp(0.0, 1.0)
+                    : 0.0;
+                final percentage = ratedItems.isNotEmpty
+                    ? (count / ratedItems.length * 100).toInt()
+                    : 0;
 
-                return GestureDetector(
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: '${b['label']} rating range',
+                  value: '$count titles, $percentage percent',
                   onTap: () {
                     Haptics.selection();
                     setState(() {
-                      _selectedRatingBucket = _selectedRatingBucket == idx ? null : idx;
+                      _selectedRatingBucket = _selectedRatingBucket == idx
+                          ? null
+                          : idx;
                     });
                   },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Column(
-                      children: [
-                        Row(
+                  child: ExcludeSemantics(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Column(
                           children: [
-                            SizedBox(
-                              width: 55,
-                              child: Text(
-                                b['label'] as String,
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 12,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                  color: isSelected
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Stack(
-                                children: [
-                                  Container(
-                                    height: 18,
-                                    decoration: BoxDecoration(
-                                      color: theme.colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(6),
+                            Row(
+                              children: [
+                                SizedBox(
+                                  width: 55,
+                                  child: Text(
+                                    b['label'] as String,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 12,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurface,
                                     ),
                                   ),
-                                  FractionallySizedBox(
-                                    widthFactor: fraction,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 250),
-                                      height: 18,
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? theme.colorScheme.primary
-                                            : theme.colorScheme.primary.withValues(alpha: 0.45),
-                                        borderRadius: BorderRadius.circular(6),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Stack(
+                                    children: [
+                                      Container(
+                                        height: 18,
+                                        decoration: BoxDecoration(
+                                          color: theme
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
                                       ),
+                                      FractionallySizedBox(
+                                        widthFactor: fraction,
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 250,
+                                          ),
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: isSelected
+                                                ? theme.colorScheme.primary
+                                                : theme.colorScheme.primary
+                                                      .withValues(alpha: 0.45),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                SizedBox(
+                                  width: 50,
+                                  child: Text(
+                                    '$count ($percentage%)',
+                                    textAlign: TextAlign.right,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 11,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.72),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            SizedBox(
-                              width: 50,
-                              child: Text(
-                                '$count ($percentage%)',
-                                textAlign: TextAlign.right,
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                  color: isSelected
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                            if (isSelected)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  left: 63,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '${b['desc']}: $count titles rated here',
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 11,
+                                      color: theme.colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
-                        if (isSelected)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4, left: 63),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${b['desc']}: $count titles rated here',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11,
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                 );
@@ -1279,29 +1410,47 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              _GenreProgressRow(
-                label: 'Feature Films',
-                percentage: _watchedCount > 0
-                    ? (_libraryItems.where((i) => i.mediaType == 'movie').length / _watchedCount)
-                        .clamp(0.05, 1.0)
-                    : 0.65,
-                theme: theme,
-              ),
-              const SizedBox(height: 10),
-              _GenreProgressRow(
-                label: 'TV Series & Seasons',
-                percentage: _watchedCount > 0
-                    ? (_libraryItems.where((i) => i.mediaType == 'tv').length / _watchedCount)
-                        .clamp(0.05, 1.0)
-                    : 0.35,
-                theme: theme,
-              ),
-              const SizedBox(height: 10),
-              _GenreProgressRow(
-                label: 'Watchlist Discovery Queue',
-                percentage: (_watchlistCount / (_watchlistCount + _watchedCount + 1)).clamp(0.05, 1.0),
-                theme: theme,
-              ),
+              if (_watchedCount == 0)
+                Text(
+                  'Mark titles as watched to see your movie and TV breakdown.',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                )
+              else ...[
+                _GenreProgressRow(
+                  label: 'Feature Films',
+                  percentage:
+                      (_libraryItems
+                                  .where((item) => item.mediaType == 'movie')
+                                  .length /
+                              _watchedCount)
+                          .clamp(0.0, 1.0),
+                  theme: theme,
+                ),
+                const SizedBox(height: 10),
+                _GenreProgressRow(
+                  label: 'TV Series & Seasons',
+                  percentage:
+                      (_libraryItems
+                                  .where((item) => item.mediaType == 'tv')
+                                  .length /
+                              _watchedCount)
+                          .clamp(0.0, 1.0),
+                  theme: theme,
+                ),
+              ],
+              if (_watchlistCount > 0) ...[
+                const SizedBox(height: 10),
+                _GenreProgressRow(
+                  label: 'Watchlist',
+                  percentage:
+                      (_watchlistCount / (_watchlistCount + _watchedCount))
+                          .clamp(0.0, 1.0),
+                  theme: theme,
+                ),
+              ],
             ],
           ),
         ),
@@ -1311,131 +1460,148 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   }
 
   Widget _buildMediaGrid(ThemeData theme, bool isDark) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.65,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: _items.length,
-      itemBuilder: (context, index) {
-        final item = _items[index];
-        final posterUrl = item.posterPath != null
-            ? 'https://image.tmdb.org/t/p/w342${item.posterPath}'
-            : null;
-
-        final heroTag = 'parity-${item.mediaKind}-${item.id}-$index';
-
-        return BouncyPressable(
-          onTap: () => context.push(
-            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = switch (constraints.maxWidth) {
+          >= 1100 => 5,
+          >= 850 => 4,
+          >= 600 => 3,
+          _ => 2,
+        };
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            childAspectRatio: columns >= 4 ? 0.72 : 0.65,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.cardTheme.color ?? theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.colorScheme.outlineVariant),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (posterUrl != null)
-                          Hero(
-                            tag: heroTag,
-                            child: AppCachedImage(
-                              imageUrl: posterUrl,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        else
-                          Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: const Icon(Icons.movie_outlined),
-                          ),
-                        if (item.voteAverage > 0)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.75),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    size: 12,
-                                    color: Color(0xFFFFC107),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    item.voteAverage.toStringAsFixed(1),
-                                    style: GoogleFonts.dmSans(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        if (item.year != null)
-                          Text(
-                            '${item.year}',
-                            style: GoogleFonts.dmSans(
-                              fontSize: 11,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+          itemCount: _items.length,
+          itemBuilder: (context, index) {
+            final item = _items[index];
+            final posterUrl = item.posterPath != null
+                ? 'https://image.tmdb.org/t/p/w342${item.posterPath}'
+                : null;
+            final releaseLabel =
+                widget.mode == 'calendar' || widget.mode == 'upcoming'
+                ? item.releaseDate
+                : item.year?.toString();
+
+            final heroTag = 'parity-${item.mediaKind}-${item.id}-$index';
+
+            return BouncyPressable(
+              onTap: () => context.push(
+                '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
               ),
-            ),
-          ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.cardTheme.color ?? theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.25 : 0.05,
+                      ),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (posterUrl != null)
+                              Hero(
+                                tag: heroTag,
+                                child: AppCachedImage(
+                                  imageUrl: posterUrl,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            else
+                              Container(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                child: const Icon(Icons.movie_outlined),
+                              ),
+                            if (item.voteAverage > 0)
+                              Positioned(
+                                top: 6,
+                                right: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.75),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        size: 12,
+                                        color: Color(0xFFFFC107),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        item.voteAverage.toStringAsFixed(1),
+                                        style: GoogleFonts.dmSans(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.displayTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.spaceGrotesk(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            if (releaseLabel != null && releaseLabel.isNotEmpty)
+                              Text(
+                                releaseLabel,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.72,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -1488,7 +1654,7 @@ class _QuestTile extends StatelessWidget {
           desc,
           style: GoogleFonts.dmSans(
             fontSize: 12,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
         const SizedBox(height: 6),
@@ -1540,7 +1706,7 @@ class _StatMetricBox extends StatelessWidget {
             style: GoogleFonts.dmSans(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: 4),
@@ -1556,7 +1722,7 @@ class _StatMetricBox extends StatelessWidget {
             sub,
             style: GoogleFonts.dmSans(
               fontSize: 11,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
         ],

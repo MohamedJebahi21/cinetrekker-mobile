@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import 'collections_controller.dart';
 
@@ -53,6 +54,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(collectionsControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final notifier = ref.read(collectionsControllerProvider.notifier);
     final session = ref.watch(authControllerProvider).valueOrNull;
     final theme = Theme.of(context);
@@ -61,7 +63,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Collections',
+          l10n.translate('collections'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -79,7 +81,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Create Collection',
+                    l10n.translate('create_collection'),
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -93,10 +95,10 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                       color: theme.colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Collection name',
+                      labelText: l10n.translate('collection_name'),
                       labelStyle: GoogleFonts.dmSans(
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
@@ -109,10 +111,10 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                       color: theme.colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Description (optional)',
+                      labelText: l10n.translate('description_optional'),
                       labelStyle: GoogleFonts.dmSans(
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
@@ -144,7 +146,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                         ),
                       ),
                       child: Text(
-                        'Create collection',
+                        l10n.translate('create_collection_action'),
                         style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -170,7 +172,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Collections are saved on this device. Sign in anytime to sync across devices.',
+                        l10n.translate('collections_device_sync'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           color: theme.colorScheme.onSurface.withValues(
@@ -183,7 +185,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                     TextButton(
                       onPressed: () => context.push('/login'),
                       child: Text(
-                        'Sign In',
+                        l10n.translate('sign_in'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -225,7 +227,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No collections yet.',
+                      l10n.translate('no_collections'),
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -235,11 +237,11 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Create a collection above to organise your titles.',
+                      l10n.translate('create_collection_hint'),
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.50,
+                          alpha: 0.72,
                         ),
                       ),
                       textAlign: TextAlign.center,
@@ -316,7 +318,9 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                                     context.push('/discover');
                                   },
                                   icon: const Icon(Icons.explore_outlined),
-                                  label: const Text('Discover Titles to Add'),
+                                  label: Text(
+                                    l10n.translate('discover_titles_to_add'),
+                                  ),
                                 ),
                               ),
                             ],
@@ -365,7 +369,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
+                                alpha: 0.72,
                               ),
                             ),
                           ),

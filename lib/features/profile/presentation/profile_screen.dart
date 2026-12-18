@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../data/profile_repository.dart';
@@ -68,6 +69,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(profileControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     _syncFields(state.profile);
     final session = ref.watch(authControllerProvider).valueOrNull;
     final theme = Theme.of(context);
@@ -111,7 +113,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           IconButton(
             onPressed: () => context.push('/settings'),
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
+            tooltip: l10n.translate('settings'),
           ),
         ],
       ),
@@ -203,7 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -255,14 +257,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.6,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
                       const SizedBox(height: 14),
                       FilledButton(
                         onPressed: () => context.push('/login'),
-                        child: const Text('Sign in / Register'),
+                        child: Text(l10n.translate('sign_in_register')),
                       ),
                     ],
                   ),
@@ -314,7 +316,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       style: GoogleFonts.dmSans(
                         fontSize: 11.5,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
@@ -371,7 +373,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProfileNavTile(
                     icon: Icons.folder_outlined,
                     label: 'My Collections',
-                    subtitle: 'Create and organize custom lists',
+                    subtitle: l10n.translate('create_custom_lists'),
                     onTap: () => context.push('/collections'),
                     theme: theme,
                   ),
@@ -379,7 +381,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProfileNavTile(
                     icon: Icons.emoji_events_outlined,
                     label: 'Achievements & Quests',
-                    subtitle: 'Badges and monthly challenges',
+                    subtitle: l10n.translate('badges_monthly_challenges'),
                     onTap: () => context.push('/achievements'),
                     theme: theme,
                   ),
@@ -387,7 +389,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProfileNavTile(
                     icon: Icons.auto_awesome_outlined,
                     label: 'Year in Review',
-                    subtitle: 'Annual wrapped summary and stats',
+                    subtitle: l10n.translate('annual_summary_stats'),
                     onTap: () => context.push('/year-in-review'),
                     theme: theme,
                   ),
@@ -395,7 +397,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProfileNavTile(
                     icon: Icons.people_outline_rounded,
                     label: 'Community & People',
-                    subtitle: 'Follow fellow cinephiles',
+                    subtitle: l10n.translate('follow_cinephiles'),
                     onTap: () => context.push('/people'),
                     theme: theme,
                   ),
@@ -403,7 +405,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProfileNavTile(
                     icon: Icons.settings_outlined,
                     label: 'App Settings',
-                    subtitle: 'Appearance, language, data & privacy',
+                    subtitle: l10n.translate('appearance_language_privacy'),
                     onTap: () => context.push('/settings'),
                     theme: theme,
                   ),
@@ -415,7 +417,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             // Profile Edit Form (if signed in)
             if (session != null) ...[
               Text(
-                'Edit Profile',
+                l10n.translate('edit_profile'),
                 style: GoogleFonts.spaceGrotesk(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -432,13 +434,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       TextFormField(
                         controller: _displayNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Display Name',
+                        decoration: InputDecoration(
+                          labelText: l10n.translate('display_name'),
                           isDense: true,
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Enter your display name';
+                            return l10n.translate('enter_display_name');
                           }
                           return null;
                         },
@@ -447,9 +449,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       TextFormField(
                         controller: _bioController,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Bio',
-                          hintText: 'A few words about your movie tastes…',
+                        decoration: InputDecoration(
+                          labelText: l10n.translate('bio'),
+                          hintText: l10n.translate('bio_hint'),
                           isDense: true,
                         ),
                       ),
@@ -457,18 +459,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          'Public Profile',
+                          l10n.translate('public_profile'),
                           style: GoogleFonts.dmSans(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                           ),
                         ),
                         subtitle: Text(
-                          'Allow others to discover your profile and lists',
+                          l10n.translate('discover_profile_lists'),
                           style: GoogleFonts.dmSans(
                             fontSize: 12,
                             color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.55,
+                              alpha: 0.72,
                             ),
                           ),
                         ),
@@ -494,13 +496,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 );
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Profile updated successfully'),
+                                SnackBar(
+                                  content: Text(l10n.translate('profile_updated')),
                                 ),
                               );
                             }
                           },
-                          child: const Text('Save Changes'),
+                          child: Text(l10n.translate('save_changes')),
                         ),
                       ),
                     ],
@@ -582,7 +584,7 @@ class _StatCard extends StatelessWidget {
               label,
               style: GoogleFonts.dmSans(
                 fontSize: 11,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
           ],
@@ -634,7 +636,7 @@ class _ProfileNavTile extends StatelessWidget {
           subtitle,
           style: GoogleFonts.dmSans(
             fontSize: 11.5,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
         trailing: Icon(

@@ -142,6 +142,20 @@ class TmdbApiService {
     return TmdbPagedResponse.fromJson(json, TmdbMedia.fromJson);
   }
 
+  Future<TmdbPagedResponse<TmdbMedia>> upcomingMovies({
+    String language = 'en',
+    int page = 1,
+    bool includeAdult = false,
+  }) async {
+    final json = await _fetchJson(
+      '/movie/upcoming',
+      language: language,
+      includeAdult: includeAdult,
+      extraParams: <String, String>{'page': page.toString()},
+    );
+    return TmdbPagedResponse.fromJson(json, TmdbMedia.fromJson);
+  }
+
   Future<TmdbPagedResponse<TmdbMedia>> search({
     required String query,
     required String type,

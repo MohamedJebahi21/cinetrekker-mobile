@@ -127,7 +127,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               }
             },
             icon: const Icon(Icons.auto_awesome_rounded),
-            tooltip: 'Surprise Me',
+            tooltip: l10n.translate('surprise_me'),
           ),
           IconButton(
             onPressed: () => _openFilterSheet(context),
@@ -139,7 +139,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 color: _hasActiveFilters ? theme.colorScheme.primary : null,
               ),
             ),
-            tooltip: 'Filter',
+            tooltip: l10n.translate('filter'),
           ),
         ],
       ),
@@ -215,7 +215,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               color: isActive
                                   ? theme.colorScheme.onSurface
                                   : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.6,
+                                      alpha: 0.72,
                                     ),
                             ),
                           ),
@@ -293,7 +293,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'No matching titles found',
+                        l10n.translate('no_matching_titles'),
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
@@ -302,11 +302,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Try adjusting your genre filters or release years.',
+                        l10n.translate('adjust_filters_hint'),
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -320,7 +320,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 language: ref.read(tmdbLanguageProvider),
                               );
                         },
-                        child: const Text('Refresh'),
+                        child: Text(l10n.translate('refresh')),
                       ),
                     ],
                   ),
@@ -500,6 +500,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => _DiscoverFilterSheet(
+        localizations: ref.read(appLocalizationsProvider),
         initialYearRange: _yearRange,
         initialMinRating: _minRating,
         initialGenreIds: Set<int>.from(_selectedGenreIds),
@@ -582,6 +583,7 @@ typedef _FilterApplyCallback = void Function(
 
 class _DiscoverFilterSheet extends StatefulWidget {
   const _DiscoverFilterSheet({
+    required this.localizations,
     required this.initialYearRange,
     required this.initialMinRating,
     required this.initialGenreIds,
@@ -590,6 +592,7 @@ class _DiscoverFilterSheet extends StatefulWidget {
     required this.onReset,
   });
 
+  final AppLocalizations localizations;
   final RangeValues initialYearRange;
   final double initialMinRating;
   final Set<int> initialGenreIds;
@@ -658,6 +661,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = widget.localizations;
     final genres =
         widget.mediaType == 'tv' ? _tvGenres : _movieGenres;
 
@@ -690,7 +694,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
               child: Row(
                 children: [
                   Text(
-                    'Filter Results',
+                    l10n.translate('filter_results'),
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -702,7 +706,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                       widget.onReset();
                       Navigator.of(context).pop();
                     },
-                    child: const Text('Reset'),
+                    child: Text(l10n.translate('reset')),
                   ),
                 ],
               ),
@@ -715,7 +719,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                 children: [
                   // Year Range
                   Text(
-                    'Release Year',
+                    l10n.translate('release_year'),
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -756,7 +760,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
 
                   // Min Rating
                   Text(
-                    'Minimum Rating  ★ ${_minRating == 0 ? 'Any' : _minRating.toStringAsFixed(1)}',
+                    '${l10n.translate('minimum_rating')}  ★ ${_minRating == 0 ? l10n.translate('any') : _minRating.toStringAsFixed(1)}',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -776,7 +780,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
 
                   // Genres
                   Text(
-                    'Genres',
+                    l10n.translate('genres'),
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -850,7 +854,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                     ),
                   ),
                   child: Text(
-                    'Apply Filters',
+                    l10n.translate('apply_filters'),
                     style: GoogleFonts.spaceGrotesk(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,

@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/models/media_models.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/motion/haptic_service.dart';
 import '../../../shared/widgets/app_error_card.dart';
@@ -118,6 +119,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -133,7 +135,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Search',
+          l10n.translate('search'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -162,14 +164,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   color: theme.colorScheme.onSurface,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Search movies, shows, and people…',
+                  hintText: l10n.translate('search_movies_shows_people'),
                   hintStyle: GoogleFonts.dmSans(
                     fontSize: 15,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                   suffixIcon: _controller.text.isNotEmpty
                       ? IconButton(
@@ -226,10 +228,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: ['all', 'movie', 'tv', 'person'].map((type) {
                     final isActive = _type == type;
                     final label = switch (type) {
-                      'all' => 'All',
-                      'movie' => 'Movies',
-                      'tv' => 'TV Shows',
-                      'person' => 'People',
+                      'all' => l10n.translate('all'),
+                      'movie' => l10n.translate('movies'),
+                      'tv' => l10n.translate('tv_shows'),
+                      'person' => l10n.translate('people'),
                       _ => type,
                     };
                     return Expanded(
@@ -277,7 +279,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 color: isActive
                                     ? theme.colorScheme.onSurface
                                     : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.6,
+                                        alpha: 0.72,
                                       ),
                               ),
                             ),
@@ -297,7 +299,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Recent Searches',
+                      l10n.translate('recent_searches'),
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -311,7 +313,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _saveSearches(<String>[]);
                         },
                         child: Text(
-                          'Clear all',
+                          l10n.translate('clear_all'),
                           style: GoogleFonts.dmSans(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -351,7 +353,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
                 // Mood & Quick Discovery Pills
                 Text(
-                  'Explore by Mood & Genre',
+                  l10n.translate('explore_mood_genre'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -435,12 +437,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Icons.search_off_rounded,
                           size: 48,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.35,
+                            alpha: 0.72,
                           ),
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'No results found for "${_controller.text.trim()}"',
+                          '${l10n.translate('no_results_for')} “${_controller.text.trim()}”',
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -449,11 +451,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Try searching with different keywords.',
+                          l10n.translate('try_search_keywords'),
                           style: GoogleFonts.dmSans(
                             fontSize: 13,
                             color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.55,
+                              alpha: 0.72,
                             ),
                           ),
                         ),
@@ -466,7 +468,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${state.results.length} Results',
+                      '${state.results.length} ${l10n.translate('results')}',
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -509,10 +511,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             const SizedBox(width: 4),
                             Text(
                               _sortBy == 'rating'
-                                  ? 'Top Rated'
+                                  ? l10n.translate('top_rated')
                                   : (_sortBy == 'newest'
-                                      ? 'Newest'
-                                      : 'Popularity'),
+                                      ? l10n.translate('newest')
+                                      : l10n.translate('popularity')),
                               style: GoogleFonts.dmSans(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -529,17 +531,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                       ),
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'relevance',
-                          child: Text('Popularity / Relevance'),
+                          child: Text(l10n.translate('popularity_relevance')),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'rating',
-                          child: Text('Highest Rated'),
+                          child: Text(l10n.translate('highest_rated')),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'newest',
-                          child: Text('Newest Release'),
+                          child: Text(l10n.translate('newest_release')),
                         ),
                       ],
                     ),

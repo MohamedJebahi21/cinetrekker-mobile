@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/supabase_rest_api.dart';
@@ -828,6 +829,7 @@ class UserLibraryRepository {
       await _localStorage.clear('cinetrekker_followed_shows_$_userId');
       await _localStorage.clear('cinetrekker_watched_episodes_$_userId');
     }
+    await OfflineMutationQueue.instance.clearQueueForUser(_userId);
   }
 
   Future<void> deleteAccountData() async {
@@ -852,10 +854,16 @@ class UserLibraryRepository {
       'watched_episodes',
       equals: <String, dynamic>{'user_id': _userId},
     );
-    await _supabaseRestApi.deleteRows(
-      'new_episodes_cache',
-      equals: <String, dynamic>{'user_id': _userId},
-    );
+    try {
+      await _supabaseRestApi.deleteRows(
+        'new_episodes_cache',
+        equals: <String, dynamic>{'user_id': _userId},
+      );
+    } on DioException catch (error) {
+      // This cache table is optional and is not part of the checked-in schema.
+      // Keep deletion idempotent when a deployment does not have that table.
+      if (error.response?.statusCode != 404) rethrow;
+    }
     await clearLocalData();
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_constants.dart';
+import '../localization/app_localizations.dart';
 import '../motion/haptic_service.dart';
 import 'app_update_controller.dart';
 
@@ -14,7 +15,11 @@ Future<void> showAppUpdateModal(BuildContext context, WidgetRef ref) async {
   final currentState = ref.read(appUpdateControllerProvider);
   if (currentState.status == AppUpdateStatus.idle ||
       currentState.status == AppUpdateStatus.error) {
-    unawaited(ref.read(appUpdateControllerProvider.notifier).checkForUpdates(isManual: true));
+    unawaited(
+      ref
+          .read(appUpdateControllerProvider.notifier)
+          .checkForUpdates(isManual: true),
+    );
   }
 
   await showModalBottomSheet<void>(
@@ -34,6 +39,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final localizations = ref.watch(appLocalizationsProvider);
     final updateState = ref.watch(appUpdateControllerProvider);
     final updateNotifier = ref.read(appUpdateControllerProvider.notifier);
 
@@ -43,39 +49,46 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
           child: switch (updateState.status) {
-            AppUpdateStatus.checking => _buildCheckingView(theme),
+            AppUpdateStatus.checking => _buildCheckingView(
+              theme,
+              localizations,
+            ),
             AppUpdateStatus.updateAvailable => _buildUpdateAvailableView(
-                context,
-                theme,
-                isDark,
-                updateState,
-                updateNotifier,
-              ),
+              context,
+              theme,
+              isDark,
+              updateState,
+              updateNotifier,
+              localizations,
+            ),
             AppUpdateStatus.upToDate => _buildUpToDateView(
-                context,
-                theme,
-                isDark,
-                updateState,
-                updateNotifier,
-              ),
+              context,
+              theme,
+              isDark,
+              updateState,
+              updateNotifier,
+              localizations,
+            ),
             AppUpdateStatus.error => _buildErrorView(
-                context,
-                theme,
-                updateState,
-                updateNotifier,
-              ),
+              context,
+              theme,
+              updateState,
+              updateNotifier,
+              localizations,
+            ),
             AppUpdateStatus.idle => _buildIdleView(
-                context,
-                theme,
-                updateNotifier,
-              ),
+              context,
+              theme,
+              updateNotifier,
+              localizations,
+            ),
           },
         ),
       ),
     );
   }
 
-  Widget _buildCheckingView(ThemeData theme) {
+  Widget _buildCheckingView(ThemeData theme, AppLocalizations localizations) {
     return Column(
       key: const ValueKey('checking-view'),
       mainAxisSize: MainAxisSize.min,
@@ -88,7 +101,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Checking for updates...',
+          localizations.translate('update_checking'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -97,7 +110,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Comparing with latest GitHub release for CineTrekker.',
+          localizations.translate('update_comparing'),
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13,
@@ -115,9 +128,11 @@ class _AppUpdateSheetContent extends ConsumerWidget {
     bool isDark,
     AppUpdateState state,
     AppUpdateController notifier,
+    AppLocalizations localizations,
   ) {
     final info = state.updateInfo;
-    final latestVersion = info?.latestVersion ?? 'New Version';
+    final latestVersion =
+        info?.latestVersion ?? localizations.translate('update_new_version');
     final hasApk = info?.apkDownloadUrl != null;
 
     return Column(
@@ -146,7 +161,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'UPDATE AVAILABLE',
+                    localizations.translate('update_available_badge'),
                     style: GoogleFonts.dmSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -175,14 +190,18 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Current installed: ${AppConstants.versionDisplay}  →  New release: v$latestVersion',
+          localizations.translate('update_installed_versions', {
+            'current': AppConstants.versionDisplay,
+            'latest': latestVersion,
+          }),
           style: GoogleFonts.dmSans(
             fontSize: 13,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 14),
-        if (info?.releaseNotes != null && info!.releaseNotes!.trim().isNotEmpty) ...[
+        if (info?.releaseNotes != null &&
+            info!.releaseNotes!.trim().isNotEmpty) ...[
           Container(
             constraints: const BoxConstraints(maxHeight: 160),
             padding: const EdgeInsets.all(12),
@@ -221,7 +240,9 @@ class _AppUpdateSheetContent extends ConsumerWidget {
             },
             icon: const Icon(Icons.download_rounded, size: 18),
             label: Text(
-              hasApk ? 'Download APK Update' : 'Go to Update Page',
+              localizations.translate(
+                hasApk ? 'update_download_apk' : 'update_go_to_page',
+              ),
               style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
             ),
             style: FilledButton.styleFrom(
@@ -244,7 +265,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
             },
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: Text(
-              'View Release on GitHub',
+              localizations.translate('update_view_github'),
               style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
@@ -265,6 +286,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
     bool isDark,
     AppUpdateState state,
     AppUpdateController notifier,
+    AppLocalizations localizations,
   ) {
     return Column(
       key: const ValueKey('up-to-date-view'),
@@ -290,15 +312,11 @@ class _AppUpdateSheetContent extends ConsumerWidget {
               width: 1.5,
             ),
           ),
-          child: const Icon(
-            Icons.check_rounded,
-            color: Colors.green,
-            size: 28,
-          ),
+          child: const Icon(Icons.check_rounded, color: Colors.green, size: 28),
         ),
         const SizedBox(height: 14),
         Text(
-          "You're up to date!",
+          localizations.translate('update_up_to_date'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -307,7 +325,9 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'CineTrekker ${AppConstants.fullVersion} is currently the latest version available.',
+          localizations.translate('update_up_to_date_body', {
+            'version': AppConstants.fullVersion,
+          }),
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13,
@@ -327,7 +347,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  'Check Again',
+                  localizations.translate('update_check_again'),
                   style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -343,7 +363,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  'Done',
+                  localizations.translate('update_done'),
                   style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -359,6 +379,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
     ThemeData theme,
     AppUpdateState state,
     AppUpdateController notifier,
+    AppLocalizations localizations,
   ) {
     return Column(
       key: const ValueKey('error-view'),
@@ -373,14 +394,10 @@ class _AppUpdateSheetContent extends ConsumerWidget {
             ),
           ],
         ),
-        Icon(
-          Icons.cloud_off_rounded,
-          color: theme.colorScheme.error,
-          size: 40,
-        ),
+        Icon(Icons.cloud_off_rounded, color: theme.colorScheme.error, size: 40),
         const SizedBox(height: 12),
         Text(
-          'Could not check for updates',
+          localizations.translate('update_error_title'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -389,7 +406,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Please verify your connection or visit the GitHub releases page directly.',
+          localizations.translate('update_error_body'),
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13,
@@ -409,7 +426,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  'Retry',
+                  localizations.translate('update_retry'),
                   style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -427,7 +444,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  'Open GitHub',
+                  localizations.translate('update_open_github'),
                   style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -442,13 +459,14 @@ class _AppUpdateSheetContent extends ConsumerWidget {
     BuildContext context,
     ThemeData theme,
     AppUpdateController notifier,
+    AppLocalizations localizations,
   ) {
     return Column(
       key: const ValueKey('idle-view'),
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'App Updates',
+          localizations.translate('update_app_updates'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -457,7 +475,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Check GitHub releases for the latest version of CineTrekker.',
+          localizations.translate('update_idle_body'),
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13,
@@ -467,7 +485,7 @@ class _AppUpdateSheetContent extends ConsumerWidget {
         const SizedBox(height: 20),
         FilledButton(
           onPressed: () => notifier.checkForUpdates(isManual: true),
-          child: const Text('Check Now'),
+          child: Text(localizations.translate('update_check_now')),
         ),
       ],
     );

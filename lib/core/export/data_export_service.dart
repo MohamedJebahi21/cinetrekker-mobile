@@ -11,10 +11,33 @@ import '../models/media_models.dart';
 class DataExportService {
   const DataExportService();
 
-  /// Escapes a single CSV field value according to RFC-4180 rules.
+  static const List<String> _temporaryExportPrefixes = <String>[
+    'cinetrekker-backup_',
+    'cinetrekker_watched_',
+    'cinetrekker_watchlist_',
+    'cinetrekker_library_',
+  ];
+
+  /// Removes only CineTrekker-generated export files from the app temp folder.
+  static Future<void> clearTemporaryExports() async {
+    final tempDir = await getTemporaryDirectory();
+    if (!await tempDir.exists()) return;
+    await for (final entity in tempDir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (_temporaryExportPrefixes.any(name.startsWith)) {
+        await entity.delete();
+      }
+    }
+  }
+
+  /// Escapes one CSV field and neutralizes spreadsheet formula prefixes.
   static String escapeCsvValue(dynamic value) {
     if (value == null) return '';
-    final str = value.toString();
+    var str = value.toString();
+    if (value is! num && _looksLikeSpreadsheetFormula(str)) {
+      str = "'$str";
+    }
     if (str.contains(',') ||
         str.contains('"') ||
         str.contains('\n') ||
@@ -22,6 +45,14 @@ class DataExportService {
       return '"${str.replaceAll('"', '""')}"';
     }
     return str;
+  }
+
+  static bool _looksLikeSpreadsheetFormula(String value) {
+    if (value.isEmpty) return false;
+    if (RegExp(r'^[\t\r\n]').hasMatch(value)) return true;
+    final firstContentIndex = value.indexOf(RegExp(r'\S'));
+    if (firstContentIndex < 0) return false;
+    return '=+-@'.contains(value[firstContentIndex]);
   }
 
   /// Builds a standard RFC-4180 CSV string from headers and rows.

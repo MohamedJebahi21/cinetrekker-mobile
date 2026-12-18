@@ -49,249 +49,251 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         loading: () => CustomScrollView(
           key: const ValueKey('home-loading'),
           physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          // Hero skeleton
-          SliverToBoxAdapter(
-            child: Container(
-              height: 420,
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: const Center(
-                child: AppSkeletonBox(
-                  width: double.infinity,
-                  height: 420,
-                  borderRadius: BorderRadius.zero,
-                ),
-              ),
-            ),
-          ),
-          for (var i = 0; i < 4; i++)
-            const SliverPadding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-              sliver: SliverToBoxAdapter(child: PosterRailSkeleton()),
-            ),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
-        ],
-      ),
-      error: (error, _) => Center(
-        key: const ValueKey('home-error'),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                size: 48,
-                color: theme.colorScheme.error,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                describeAppError(error),
-                textAlign: TextAlign.center,
-                style: GoogleFonts.dmSans(fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () =>
-                    ref.read(homeControllerProvider.notifier).refresh(),
-                child: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      ),
-      data: (feed) {
-        final trendingItems = _trendingWindow == 'day'
-            ? feed.trendingDay
-            : feed.trendingWeek;
-
-        return RefreshIndicator(
-          key: const ValueKey('home-data'),
-          color: theme.colorScheme.primary,
-          onRefresh: ref.read(homeControllerProvider.notifier).refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // 1. Mobile Hero Carousel matching website
-              SliverToBoxAdapter(
-                child: _HomeHero(
-                  items: feed.trendingWeek
-                      .where((m) => m.backdropPath != null)
-                      .take(5)
-                      .toList(),
-                  onItemTap: (item) =>
-                      context.push('/details/${item.mediaKind}/${item.id}'),
-                ),
-              ),
-
-              // 2. Continue Watching (Always present matching website)
-              SliverToBoxAdapter(
-                child: _ContinueWatchingSection(
-                  items: feed.continueWatching,
-                  onItemTap: (item) => context.push('/details/tv/${item.id}'),
-                ),
-              ),
-
-              // Recently Watched
-              if (feed.watched.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: _RecentlyWatchedSection(
-                    items: feed.watched,
-                    onItemTap: (item) => context.push(
-                      '/details/${item.mediaType}/${item.mediaId}',
-                    ),
-                    onSeeAllTap: () => context.push('/watchlist?tab=watched'),
+          slivers: [
+            // Hero skeleton
+            SliverToBoxAdapter(
+              child: Container(
+                height: 420,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: const Center(
+                  child: AppSkeletonBox(
+                    width: double.infinity,
+                    height: 420,
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
+              ),
+            ),
+            for (var i = 0; i < 4; i++)
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                sliver: SliverToBoxAdapter(child: PosterRailSkeleton()),
+              ),
+            const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+          ],
+        ),
+        error: (error, _) => Center(
+          key: const ValueKey('home-error'),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 48,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.translate(appErrorMessageKey(error)),
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.dmSans(fontSize: 14),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () =>
+                      ref.read(homeControllerProvider.notifier).refresh(),
+                  child: Text(l10n.translate('try_again')),
+                ),
               ],
+            ),
+          ),
+        ),
+        data: (feed) {
+          final trendingItems = _trendingWindow == 'day'
+              ? feed.trendingDay
+              : feed.trendingWeek;
 
-              // 3. Trending Section with Day / Week Toggle
-              SliverToBoxAdapter(
-                child: _SectionContainer(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Trending',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          // Day / Week toggle group
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.secondary,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant,
+          return RefreshIndicator(
+            key: const ValueKey('home-data'),
+            color: theme.colorScheme.primary,
+            onRefresh: ref.read(homeControllerProvider.notifier).refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // 1. Mobile Hero Carousel matching website
+                SliverToBoxAdapter(
+                  child: _HomeHero(
+                    items: feed.trendingWeek
+                        .where((m) => m.backdropPath != null)
+                        .take(5)
+                        .toList(),
+                    onItemTap: (item) =>
+                        context.push('/details/${item.mediaKind}/${item.id}'),
+                  ),
+                ),
+
+                // 2. Continue Watching (Always present matching website)
+                SliverToBoxAdapter(
+                  child: _ContinueWatchingSection(
+                    items: feed.continueWatching,
+                    onItemTap: (item) => context.push('/details/tv/${item.id}'),
+                  ),
+                ),
+
+                // Recently Watched
+                if (feed.watched.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: _RecentlyWatchedSection(
+                      items: feed.watched,
+                      onItemTap: (item) => context.push(
+                        '/details/${item.mediaType}/${item.mediaId}',
+                      ),
+                      onSeeAllTap: () => context.push('/watchlist?tab=watched'),
+                    ),
+                  ),
+                ],
+
+                // 3. Trending Section with Day / Week Toggle
+                SliverToBoxAdapter(
+                  child: _SectionContainer(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Trending',
+                              style: GoogleFonts.spaceGrotesk(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
+                                color: theme.colorScheme.onSurface,
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                _ToggleChip(
-                                  label: 'Today',
-                                  isActive: _trendingWindow == 'day',
-                                  onTap: () =>
-                                      setState(() => _trendingWindow = 'day'),
+                            // Day / Week toggle group
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.secondary,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant,
                                 ),
-                                _ToggleChip(
-                                  label: 'This Week',
-                                  isActive: _trendingWindow == 'week',
-                                  onTap: () =>
-                                      setState(() => _trendingWindow = 'week'),
-                                ),
-                              ],
+                              ),
+                              child: Row(
+                                children: [
+                                  _ToggleChip(
+                                    label: 'Today',
+                                    isActive: _trendingWindow == 'day',
+                                    onTap: () =>
+                                        setState(() => _trendingWindow = 'day'),
+                                  ),
+                                  _ToggleChip(
+                                    label: 'This Week',
+                                    isActive: _trendingWindow == 'week',
+                                    onTap: () => setState(
+                                      () => _trendingWindow = 'week',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        _HorizontalPosterRail(
+                          items: trendingItems,
+                          onTap: (item, heroTag) => context.push(
+                            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 4. In Theaters / Now Playing
+                if (feed.nowPlaying.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: _SectionContainer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SectionHeaderWithAction(
+                            title: l10n.translate('in_theaters'),
+                            actionLabel: 'See all',
+                            onAction: () => context.push('/calendar'),
+                          ),
+                          const SizedBox(height: 12),
+                          _HorizontalPosterRail(
+                            items: feed.nowPlaying,
+                            onTap: (item, heroTag) => context.push(
+                              '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      _HorizontalPosterRail(
-                        items: trendingItems,
-                        onTap: (item, heroTag) => context.push(
-                          '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-                        ),
+                    ),
+                  ),
+                ],
+
+                // 5. Watchlist Preview / Taste Matched
+                if (feed.watchlistPreview.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: _SectionContainer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SectionHeaderWithAction(
+                            title: 'From Your Watchlist',
+                            actionLabel: 'View list',
+                            onAction: () => context.go('/watchlist'),
+                          ),
+                          const SizedBox(height: 12),
+                          _HorizontalPosterRail(
+                            items: feed.watchlistPreview,
+                            onTap: (item, heroTag) => context.push(
+                              '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // 4. In Theaters / Now Playing
-              if (feed.nowPlaying.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: _SectionContainer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SectionHeaderWithAction(
-                          title: l10n.translate('in_theaters'),
-                          actionLabel: 'See all',
-                          onAction: () => context.push('/calendar'),
-                        ),
-                        const SizedBox(height: 12),
-                        _HorizontalPosterRail(
-                          items: feed.nowPlaying,
-                          onTap: (item, heroTag) => context.push(
-                            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-                          ),
-                        ),
-                      ],
                     ),
+                  ),
+                ],
+
+                // 6. Popular in Genre Suggestions
+                if (feed.genreSuggestions.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: _SectionContainer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SectionHeaderWithAction(
+                            title:
+                                'Popular in ${feed.genreName ?? 'Top Genres'}',
+                            actionLabel: 'Genres',
+                            onAction: () => context.push('/genres'),
+                          ),
+                          const SizedBox(height: 12),
+                          _HorizontalPosterRail(
+                            items: feed.genreSuggestions,
+                            onTap: (item, heroTag) => context.push(
+                              '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
+                // 7. Quest Hub / Milestone banner matching website
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    child: _QuestBanner(user: user),
                   ),
                 ),
               ],
-
-              // 5. Watchlist Preview / Taste Matched
-              if (feed.watchlistPreview.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: _SectionContainer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SectionHeaderWithAction(
-                          title: 'From Your Watchlist',
-                          actionLabel: 'View list',
-                          onAction: () => context.go('/watchlist'),
-                        ),
-                        const SizedBox(height: 12),
-                        _HorizontalPosterRail(
-                          items: feed.watchlistPreview,
-                          onTap: (item, heroTag) => context.push(
-                            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-
-              // 6. Popular in Genre Suggestions
-              if (feed.genreSuggestions.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: _SectionContainer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SectionHeaderWithAction(
-                          title: 'Popular in ${feed.genreName ?? 'Top Genres'}',
-                          actionLabel: 'Genres',
-                          onAction: () => context.push('/genres'),
-                        ),
-                        const SizedBox(height: 12),
-                        _HorizontalPosterRail(
-                          items: feed.genreSuggestions,
-                          onTap: (item, heroTag) => context.push(
-                            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-
-              // 7. Quest Hub / Milestone banner matching website
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  child: _QuestBanner(user: user),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    ),
-  );
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -401,7 +403,7 @@ class _ToggleChip extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: isActive
                 ? theme.colorScheme.onSurface
-                : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                : theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
       ),
@@ -1028,7 +1030,7 @@ class _HorizontalPosterRail extends StatelessWidget {
                     style: GoogleFonts.dmSans(
                       fontSize: 11,
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.50,
+                        alpha: 0.72,
                       ),
                     ),
                   ),
@@ -1224,7 +1226,7 @@ class _HomeHeroState extends ConsumerState<_HomeHero> {
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
@@ -1234,7 +1236,7 @@ class _HomeHeroState extends ConsumerState<_HomeHero> {
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -1429,7 +1431,7 @@ class _QuestBanner extends StatelessWidget {
                   'Complete monthly challenges and level up your rank.',
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
               ],
@@ -1510,14 +1512,18 @@ class _RecentlyWatchedSection extends StatelessWidget {
                               Container(
                                 width: 110,
                                 height: 148,
-                                color: theme.colorScheme.surfaceContainerHighest,
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
                                 child: posterUrl != null
                                     ? AppCachedImage(
                                         imageUrl: posterUrl,
                                         fit: BoxFit.cover,
                                       )
                                     : const Center(
-                                        child: Icon(Icons.movie_outlined, size: 28),
+                                        child: Icon(
+                                          Icons.movie_outlined,
+                                          size: 28,
+                                        ),
                                       ),
                               ),
                               Positioned(
@@ -1579,7 +1585,7 @@ class _RecentlyWatchedSection extends StatelessWidget {
                             style: GoogleFonts.dmSans(
                               fontSize: 11,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
+                                alpha: 0.72,
                               ),
                             ),
                           ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import 'year_in_review_controller.dart';
@@ -44,6 +45,7 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(yearInReviewControllerProvider);
     final session = ref.watch(authControllerProvider).valueOrNull;
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -58,22 +60,22 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Year in Review',
+          l10n.translate('year_in_review'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
         actions: [
           if (state.totalWatched > 0 || state.episodesCount > 0)
             IconButton(
               icon: const Icon(Icons.share_outlined),
-              tooltip: 'Copy shareable summary',
+              tooltip: l10n.translate('copy_share_summary'),
               onPressed: () async {
                 await Clipboard.setData(
                   ClipboardData(text: state.toShareSummary()),
                 );
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Year in Review summary copied to clipboard!'),
+                    SnackBar(
+                      content: Text(l10n.translate('year_summary_copied')),
                       duration: Duration(seconds: 2),
                     ),
                   );
@@ -107,7 +109,7 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Viewing stats from this device. Sign in to sync your full watch history to the cloud.',
+                        l10n.translate('viewing_device_stats_help'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           color: theme.colorScheme.onSurface.withValues(
@@ -120,7 +122,7 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
                     TextButton(
                       onPressed: () => context.push('/login'),
                       child: Text(
-                        'Sign In',
+                        l10n.translate('sign_in'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -146,24 +148,27 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            _HeroCard(state: state),
+            _HeroCard(state: state, localizations: l10n),
             const SizedBox(height: 16),
-            _MetricGrid(state: state),
+            _MetricGrid(state: state, localizations: l10n),
             const SizedBox(height: 16),
             _InsightCard(
-              title: 'Top Genre',
+              localizations: l10n,
+              title: l10n.translate('top_genre'),
               value: state.topGenre,
               icon: Icons.movie_filter_outlined,
             ),
             const SizedBox(height: 10),
             _InsightCard(
-              title: 'Busiest Day',
+              localizations: l10n,
+              title: l10n.translate('busiest_day'),
               value: state.busiestDay,
               icon: Icons.calendar_today_outlined,
             ),
             const SizedBox(height: 10),
             _InsightCard(
-              title: 'Top Rated Title',
+              localizations: l10n,
+              title: l10n.translate('top_rated_title'),
               value: state.topRatedTitle,
               icon: Icons.star_outline_rounded,
             ),
@@ -175,9 +180,10 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.state});
+  const _HeroCard({required this.state, required this.localizations});
 
   final YearInReviewState state;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +208,7 @@ class _HeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Your CineTrekker Year',
+            localizations.translate('your_cinetrekker_year'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -212,7 +218,7 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'A quick look at the titles you tracked, rated, and saved.',
+            localizations.translate('year_summary_help'),
             style: GoogleFonts.dmSans(
               fontSize: 14,
               height: 1.5,
@@ -226,9 +232,10 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _MetricGrid extends StatelessWidget {
-  const _MetricGrid({required this.state});
+  const _MetricGrid({required this.state, required this.localizations});
 
   final YearInReviewState state;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -236,11 +243,20 @@ class _MetricGrid extends StatelessWidget {
       spacing: 12,
       runSpacing: 12,
       children: [
-        _MetricCard(label: 'Titles logged', value: '${state.totalWatched}'),
-        _MetricCard(label: 'Episodes seen', value: '${state.episodesCount}'),
-        _MetricCard(label: 'Watchlist queue', value: '${state.watchlistCount}'),
         _MetricCard(
-          label: 'Average rating',
+          label: localizations.translate('titles_logged'),
+          value: '${state.totalWatched}',
+        ),
+        _MetricCard(
+          label: localizations.translate('episodes_seen'),
+          value: '${state.episodesCount}',
+        ),
+        _MetricCard(
+          label: localizations.translate('watchlist_queue'),
+          value: '${state.watchlistCount}',
+        ),
+        _MetricCard(
+          label: localizations.translate('average_rating'),
           value: state.averageRating == 0
               ? '–'
               : '${state.averageRating.toStringAsFixed(1)} ★',
@@ -286,7 +302,7 @@ class _MetricCard extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
             const SizedBox(height: 6),
@@ -308,6 +324,7 @@ class _MetricCard extends StatelessWidget {
 
 class _InsightCard extends StatelessWidget {
   const _InsightCard({
+    required this.localizations,
     required this.title,
     required this.value,
     required this.icon,
@@ -316,6 +333,7 @@ class _InsightCard extends StatelessWidget {
   final String title;
   final String value;
   final IconData icon;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -355,10 +373,10 @@ class _InsightCard extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          value.isEmpty ? 'No data yet' : value,
+          value.isEmpty ? localizations.translate('no_data_yet') : value,
           style: GoogleFonts.dmSans(
             fontSize: 13,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
       ),

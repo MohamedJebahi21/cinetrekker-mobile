@@ -34,21 +34,21 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
       if (initialUri != null) await _handleUri(initialUri);
       _subscription = _appLinks.uriLinkStream.listen(
         _handleUri,
-        onError: (Object error, StackTrace stackTrace) {
+        onError: (Object _, StackTrace stackTrace) {
           CrashReportingService.instance.recordError(
-            error,
+            StateError('Deep-link stream failed.'),
             stackTrace,
             reason: 'Deep link stream error',
           );
         },
       );
-    } catch (error, stackTrace) {
+    } catch (_, stackTrace) {
       // Deep-link support is optional on devices without an initial URI.
       if (kDebugMode) {
-        debugPrint('[OAuthCallbackHost] Deep-link init failed: $error');
+        debugPrint('[OAuthCallbackHost] Deep-link initialization failed.');
       }
       CrashReportingService.instance.recordError(
-        error,
+        StateError('Deep-link initialization failed.'),
         stackTrace,
         reason: 'Deep link init failure',
       );
@@ -58,7 +58,7 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
   Future<void> _handleUri(Uri uri) async {
     final isCustomScheme = uri.scheme == 'cinetrekker';
     final isHttpsScheme =
-        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.scheme == 'https' &&
         (uri.host == 'cinetrekker.vercel.app' || uri.host == 'cinetrekker.com');
 
     if (!isCustomScheme && !isHttpsScheme) return;
@@ -69,13 +69,13 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
           await ref
               .read(authControllerProvider.notifier)
               .completeOAuthCallback(uri);
-        } catch (error, stackTrace) {
+        } catch (_, stackTrace) {
           // AuthController already exposes AsyncError; log for observability.
           if (kDebugMode) {
-            debugPrint('[OAuthCallbackHost] OAuth callback failed: $error');
+            debugPrint('[OAuthCallbackHost] OAuth callback failed.');
           }
           CrashReportingService.instance.recordError(
-            error,
+            StateError('OAuth callback processing failed.'),
             stackTrace,
             reason: 'OAuth callback failure',
           );
@@ -87,12 +87,14 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
               .read(authControllerProvider.notifier)
               .completePasswordRecovery(uri);
           recoveryReady = true;
-        } catch (error, stackTrace) {
+        } catch (_, stackTrace) {
           if (kDebugMode) {
-            debugPrint('[OAuthCallbackHost] Password recovery failed: $error');
+            debugPrint(
+              '[OAuthCallbackHost] Password recovery callback failed.',
+            );
           }
           CrashReportingService.instance.recordError(
-            error,
+            StateError('Password recovery callback failed.'),
             stackTrace,
             reason: 'Password recovery callback failure',
           );
@@ -115,12 +117,12 @@ class _OAuthCallbackHostState extends ConsumerState<OAuthCallbackHost> {
     }
     try {
       ref.read(appRouterProvider).go(targetPath);
-    } catch (error, stackTrace) {
+    } catch (_, stackTrace) {
       if (kDebugMode) {
-        debugPrint('[OAuthCallbackHost] Deep-link navigation failed: $error');
+        debugPrint('[OAuthCallbackHost] Deep-link navigation failed.');
       }
       CrashReportingService.instance.recordError(
-        error,
+        StateError('Deep-link navigation failed.'),
         stackTrace,
         reason: 'Deep link navigation failure',
       );

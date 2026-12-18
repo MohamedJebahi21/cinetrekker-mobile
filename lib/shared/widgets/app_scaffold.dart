@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/localization/app_localizations.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/social/presentation/notifications_controller.dart';
 import '../../core/constants/app_constants.dart';
@@ -62,6 +63,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
     final surface = theme.colorScheme.surface;
 
     final authState = ref.watch(authControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final user = authState.valueOrNull?.user;
     final profileState = ref.watch(profileControllerProvider);
     final notifsState = ref.watch(notificationsControllerProvider);
@@ -130,7 +132,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
                       color: onSurface.withValues(alpha: 0.75),
                       size: 22,
                     ),
-                    tooltip: 'Search',
+                    tooltip: l10n.translate('search'),
                   ),
                   // Notifications icon (if logged in)
                   if (user != null)
@@ -144,7 +146,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
                             color: onSurface.withValues(alpha: 0.75),
                             size: 22,
                           ),
-                          tooltip: 'Notifications',
+                          tooltip: l10n.translate('notifications'),
                         ),
                         if (hasUnreadNotifs)
                           Positioned(
@@ -170,7 +172,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
                       color: onSurface.withValues(alpha: 0.85),
                       size: 24,
                     ),
-                    tooltip: 'Menu',
+                    tooltip: l10n.translate('menu'),
                   ),
                 ],
               ),
@@ -211,7 +213,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               context: context,
               icon: Icons.home_outlined,
               selectedIcon: Icons.home_rounded,
-              label: 'Home',
+              label: l10n.translate('home'),
               isSelected: selectedIndex == 0,
               primary: primary,
               onSurface: onSurface,
@@ -220,7 +222,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               context: context,
               icon: Icons.explore_outlined,
               selectedIcon: Icons.explore_rounded,
-              label: 'Discover',
+              label: l10n.translate('discover'),
               isSelected: selectedIndex == 1,
               primary: primary,
               onSurface: onSurface,
@@ -229,7 +231,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               context: context,
               icon: Icons.search_outlined,
               selectedIcon: Icons.search_rounded,
-              label: 'Search',
+              label: l10n.translate('search'),
               isSelected: selectedIndex == 2,
               primary: primary,
               onSurface: onSurface,
@@ -238,7 +240,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               context: context,
               icon: Icons.bookmark_outline_rounded,
               selectedIcon: Icons.bookmark_rounded,
-              label: 'Watchlist',
+              label: l10n.translate('watchlist'),
               isSelected: selectedIndex == 3,
               primary: primary,
               onSurface: onSurface,
@@ -247,7 +249,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               context: context,
               icon: Icons.person_outline_rounded,
               selectedIcon: Icons.person_rounded,
-              label: 'Profile',
+              label: l10n.translate('profile'),
               isSelected: selectedIndex == 4,
               primary: primary,
               onSurface: onSurface,
@@ -270,7 +272,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
     return NavigationDestination(
       icon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
-        child: Icon(icon, key: ValueKey('nav-$label-unselected'), color: onSurface.withValues(alpha: 0.55)),
+        child: Icon(icon, key: ValueKey('nav-$label-unselected'), color: onSurface.withValues(alpha: 0.72)),
       ),
       selectedIcon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
@@ -362,7 +364,7 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -372,7 +374,7 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                     onPressed: onClose,
                     icon: Icon(
                       Icons.close_rounded,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                     ),
                   ),
                 ],
@@ -501,7 +503,7 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                                 style: GoogleFonts.dmSans(
                                   fontSize: 11,
                                   color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.6,
+                                    alpha: 0.72,
                                   ),
                                 ),
                               ),
@@ -510,7 +512,7 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                                 style: GoogleFonts.dmSans(
                                   fontSize: 11,
                                   color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.6,
+                                    alpha: 0.72,
                                   ),
                                 ),
                               ),
@@ -559,7 +561,7 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.6,
+                                alpha: 0.72,
                               ),
                             ),
                           ),
@@ -899,7 +901,7 @@ class _DrawerGroup extends StatelessWidget {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
         ),
@@ -995,7 +997,7 @@ class _DrawerItem extends StatelessWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.5,
+                            alpha: 0.72,
                           ),
                         ),
                       ),

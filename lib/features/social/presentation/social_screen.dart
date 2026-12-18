@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import 'notifications_controller.dart';
 
@@ -23,14 +24,26 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
     });
   }
 
-  String _timeAgo(DateTime date) {
+  String _timeAgo(DateTime date, AppLocalizations localizations) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return localizations.translate('time_just_now');
+    if (diff.inMinutes < 60) {
+      return localizations.translate('time_minutes_ago', {
+        'count': '${diff.inMinutes}',
+      });
+    }
+    if (diff.inHours < 24) {
+      return localizations.translate('time_hours_ago', {
+        'count': '${diff.inHours}',
+      });
+    }
+    if (diff.inDays == 1) return localizations.translate('time_yesterday');
+    if (diff.inDays < 7) {
+      return localizations.translate('time_days_ago', {
+        'count': '${diff.inDays}',
+      });
+    }
     return '${date.day}/${date.month}';
   }
 
@@ -54,20 +67,21 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
     final state = ref.watch(notificationsControllerProvider);
     final notifier = ref.read(notificationsControllerProvider.notifier);
     final session = ref.watch(authControllerProvider).valueOrNull;
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Social',
+          l10n.translate('social'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
             onPressed: () => context.push('/people'),
             icon: const Icon(Icons.people_outline_rounded),
-            tooltip: 'People',
+            tooltip: l10n.translate('people'),
           ),
           if (session != null)
             TextButton(
@@ -77,7 +91,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                       await notifier.markAllRead();
                     },
               child: Text(
-                'Mark all read',
+                l10n.translate('mark_all_read'),
                 style: GoogleFonts.dmSans(
                   fontWeight: FontWeight.w600,
                   color: theme.colorScheme.primary,
@@ -94,7 +108,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Notifications',
+              l10n.translate('notifications'),
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -130,7 +144,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Join the CineTrekker Community',
+                      l10n.translate('join_community'),
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -139,7 +153,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Sign in to see activity from users you follow, get community notifications, and share reviews.',
+                      l10n.translate('community_notifications_help'),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
@@ -151,7 +165,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                     const SizedBox(height: 14),
                     FilledButton(
                       onPressed: () => context.push('/login'),
-                      child: const Text('Sign in / Register'),
+                      child: Text(l10n.translate('sign_in_register')),
                     ),
                   ],
                 ),
@@ -172,7 +186,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'No notifications yet.',
+                        l10n.translate('no_notifications'),
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -182,11 +196,11 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Social activity and updates will appear here.',
+                        l10n.translate('social_updates_here'),
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.50,
+                            alpha: 0.72,
                           ),
                         ),
                         textAlign: TextAlign.center,
@@ -221,57 +235,57 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
                             context.push('/people');
                           }
                         },
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: notification.isRead
-                              ? theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.06,
-                                )
-                              : theme.colorScheme.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                        ),
-                        child: Icon(
-                          notification.isRead
-                              ? Icons.notifications_none_rounded
-                              : Icons.notifications_active_rounded,
-                          color: notification.isRead
-                              ? theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.5,
-                                )
-                              : theme.colorScheme.primary,
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(
-                        notification.message,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 14.5,
-                          fontWeight: notification.isRead
-                              ? FontWeight.w500
-                              : FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      subtitle: Text(
-                        notification.type.toUpperCase(),
-                        style: GoogleFonts.dmSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      trailing: Text(
-                        _timeAgo(notification.createdAt),
-                        style: GoogleFonts.dmSans(
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.40,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: notification.isRead
+                                ? theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.06,
+                                  )
+                                : theme.colorScheme.primary.withValues(
+                                    alpha: 0.12,
+                                  ),
+                          ),
+                          child: Icon(
+                            notification.isRead
+                                ? Icons.notifications_none_rounded
+                                : Icons.notifications_active_rounded,
+                            color: notification.isRead
+                                ? theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.72,
+                                  )
+                                : theme.colorScheme.primary,
+                            size: 20,
                           ),
                         ),
+                        title: Text(
+                          notification.message,
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 14.5,
+                            fontWeight: notification.isRead
+                                ? FontWeight.w500
+                                : FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        subtitle: Text(
+                          notification.type.toUpperCase(),
+                          style: GoogleFonts.dmSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        trailing: Text(
+                          _timeAgo(notification.createdAt, l10n),
+                          style: GoogleFonts.dmSans(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.40,
+                            ),
+                          ),
                         ),
                       ),
                     ),

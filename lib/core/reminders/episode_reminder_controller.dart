@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/tv_tracking/presentation/tv_tracking_controller.dart';
@@ -7,8 +9,9 @@ import 'episode_reminder_models.dart';
 export 'episode_reminder_models.dart';
 import 'episode_reminder_service.dart';
 
-final localNotificationServiceProvider =
-    Provider<LocalNotificationService>((ref) {
+final localNotificationServiceProvider = Provider<LocalNotificationService>((
+  ref,
+) {
   return LocalNotificationService.instance;
 });
 
@@ -22,14 +25,17 @@ class EpisodeReminderState {
     this.preferences = const EpisodeReminderPreference(),
     this.reminders = const <EpisodeReminderItem>[],
     this.isLoading = false,
+    this.schedulingResult,
   });
 
   final EpisodeReminderPreference preferences;
   final List<EpisodeReminderItem> reminders;
   final bool isLoading;
+  final ReminderScheduleResult? schedulingResult;
 
-  List<EpisodeReminderItem> get activeReminders =>
-      reminders.where((r) => r.isEnabled && r.isUpcoming).toList(growable: false);
+  List<EpisodeReminderItem> get activeReminders => reminders
+      .where((r) => r.isEnabled && r.isUpcoming)
+      .toList(growable: false);
 
   int get activeCount => activeReminders.length;
 
@@ -41,23 +47,26 @@ class EpisodeReminderState {
     EpisodeReminderPreference? preferences,
     List<EpisodeReminderItem>? reminders,
     bool? isLoading,
+    ReminderScheduleResult? schedulingResult,
   }) {
     return EpisodeReminderState(
       preferences: preferences ?? this.preferences,
       reminders: reminders ?? this.reminders,
       isLoading: isLoading ?? this.isLoading,
+      schedulingResult: schedulingResult ?? this.schedulingResult,
     );
   }
 }
 
 class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
   EpisodeReminderController(this._service, this._followedShows)
-      : super(const EpisodeReminderState()) {
+    : super(const EpisodeReminderState()) {
     _init();
   }
 
   final EpisodeReminderService _service;
   List<FollowedShowItem> _followedShows;
+  Future<void> _syncQueue = Future<void>.value();
 
   Future<void> _init() async {
     state = state.copyWith(isLoading: true);
@@ -71,26 +80,50 @@ class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
       reminders: reminders,
       isLoading: false,
     );
-    await _service.syncScheduledNotifications(
-      reminders: reminders,
-      preferences: prefs,
-    );
+    await _syncAndRecord();
   }
 
-  void updateFollowedShows(List<FollowedShowItem> shows) {
+  Future<void> updateFollowedShows(List<FollowedShowItem> shows) async {
     _followedShows = shows;
     final reminders = _service.computeReminders(
       followedShows: _followedShows,
       preferences: state.preferences,
     );
     state = state.copyWith(reminders: reminders);
-    _service.syncScheduledNotifications(
-      reminders: reminders,
-      preferences: state.preferences,
-    );
+    await _syncAndRecord();
   }
 
-  Future<void> toggleGlobal(bool enabled) async {
+  Future<ReminderScheduleResult> toggleGlobal(bool enabled) async {
+    if (enabled) {
+      final notificationsGranted = await requestNotificationPermissions();
+      if (!notificationsGranted) {
+        final updated = state.preferences.copyWith(enabled: false);
+        await _service.savePreferences(updated);
+        await _service.notificationService.cancelAllReminders();
+        final reminders = _service.computeReminders(
+          followedShows: _followedShows,
+          preferences: updated,
+        );
+        const result = ReminderScheduleResult(
+          initialized: true,
+          notificationsEnabled: false,
+          exactAlarmsAllowed: false,
+          requestedCount: 0,
+          scheduledCount: 0,
+          failedCount: 0,
+        );
+        state = state.copyWith(
+          preferences: updated,
+          reminders: reminders,
+          schedulingResult: result,
+        );
+        return result;
+      }
+      if (!await _service.notificationService.canScheduleExactAlarms()) {
+        await _service.notificationService.requestExactAlarmPermission();
+      }
+    }
+
     final updated = state.preferences.copyWith(enabled: enabled);
     await _service.savePreferences(updated);
     final reminders = _service.computeReminders(
@@ -98,40 +131,28 @@ class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
       preferences: updated,
     );
     state = state.copyWith(preferences: updated, reminders: reminders);
-    await _service.syncScheduledNotifications(
-      reminders: reminders,
-      preferences: updated,
-    );
+    return _syncAndRecord();
   }
 
   Future<void> setLeadDays(int leadDays) async {
     final updated = state.preferences.copyWith(leadDays: leadDays);
     await _service.savePreferences(updated);
     state = state.copyWith(preferences: updated);
-    await _service.syncScheduledNotifications(
-      reminders: state.reminders,
-      preferences: updated,
-    );
+    await _syncAndRecord();
   }
 
   Future<void> setReminderHour(int reminderHour) async {
     final updated = state.preferences.copyWith(reminderHour: reminderHour);
     await _service.savePreferences(updated);
     state = state.copyWith(preferences: updated);
-    await _service.syncScheduledNotifications(
-      reminders: state.reminders,
-      preferences: updated,
-    );
+    await _syncAndRecord();
   }
 
   Future<void> toggleQuietHours(bool enabled) async {
     final updated = state.preferences.copyWith(quietHoursEnabled: enabled);
     await _service.savePreferences(updated);
     state = state.copyWith(preferences: updated);
-    await _service.syncScheduledNotifications(
-      reminders: state.reminders,
-      preferences: updated,
-    );
+    await _syncAndRecord();
   }
 
   Future<void> setQuietHours(int start, int end) async {
@@ -141,10 +162,7 @@ class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
     );
     await _service.savePreferences(updated);
     state = state.copyWith(preferences: updated);
-    await _service.syncScheduledNotifications(
-      reminders: state.reminders,
-      preferences: updated,
-    );
+    await _syncAndRecord();
   }
 
   Future<void> toggleShowReminder(int showId) async {
@@ -160,18 +178,28 @@ class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
     );
     state = state.copyWith(preferences: updated, reminders: reminders);
 
-    final showItem = reminders.cast<EpisodeReminderItem?>().firstWhere(
-          (r) => r?.showId == showId,
-          orElse: () => null,
+    await _syncAndRecord();
+  }
+
+  Future<void> refreshScheduling() async {
+    await _syncAndRecord();
+  }
+
+  Future<ReminderScheduleResult> _syncAndRecord() {
+    final completer = Completer<ReminderScheduleResult>();
+    _syncQueue = _syncQueue.then((_) async {
+      try {
+        final result = await _service.syncScheduledNotifications(
+          reminders: state.reminders,
+          preferences: state.preferences,
         );
-    if (showItem != null) {
-      await _service.scheduleOrCancelShowNotification(
-        item: showItem,
-        preferences: updated,
-      );
-    } else {
-      await _service.notificationService.cancelReminder(showId);
-    }
+        state = state.copyWith(schedulingResult: result);
+        completer.complete(result);
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
   }
 
   Future<bool> addToCalendar(EpisodeReminderItem item) async {
@@ -200,15 +228,20 @@ class EpisodeReminderController extends StateNotifier<EpisodeReminderState> {
 }
 
 final episodeReminderControllerProvider =
-    StateNotifierProvider<EpisodeReminderController, EpisodeReminderState>((ref) {
-  final service = ref.watch(episodeReminderServiceProvider);
-  final tvState = ref.watch(tvTrackingControllerProvider);
-  final controller = EpisodeReminderController(service, tvState.followedShows);
+    StateNotifierProvider<EpisodeReminderController, EpisodeReminderState>((
+      ref,
+    ) {
+      final service = ref.watch(episodeReminderServiceProvider);
+      final tvState = ref.read(tvTrackingControllerProvider);
+      final controller = EpisodeReminderController(
+        service,
+        tvState.followedShows,
+      );
 
-  // Keep followed shows in sync
-  ref.listen<TvTrackingState>(tvTrackingControllerProvider, (_, next) {
-    controller.updateFollowedShows(next.followedShows);
-  });
+      // Keep followed shows in sync
+      ref.listen<TvTrackingState>(tvTrackingControllerProvider, (_, next) {
+        unawaited(controller.updateFollowedShows(next.followedShows));
+      });
 
-  return controller;
-});
+      return controller;
+    });

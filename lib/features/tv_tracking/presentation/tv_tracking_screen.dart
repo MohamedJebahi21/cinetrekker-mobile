@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/media_models.dart';
 import '../../../core/reminders/episode_reminder_controller.dart';
 import '../../../shared/widgets/app_error_card.dart';
@@ -68,6 +69,7 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(tvTrackingControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final session = ref.watch(authControllerProvider).valueOrNull;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -75,13 +77,13 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'TV Tracking',
+          l10n.translate('tv_tracking'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
-            tooltip: 'Airing Schedule',
+            tooltip: l10n.translate('airing_schedule'),
             onPressed: () => _showAiringScheduleDialog(context, state.followedShows),
           ),
         ],
@@ -119,7 +121,7 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Guest Mode (Local Storage)',
+                            l10n.translate('guest_mode_local_storage'),
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
@@ -128,7 +130,7 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Tracking progress on this device. Sign in anytime to sync with web.',
+                            l10n.translate('track_progress_sync'),
                             style: GoogleFonts.dmSans(
                               fontSize: 12.5,
                               color: theme.colorScheme.onSurface.withValues(
@@ -149,8 +151,8 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text(
-                        'Sign in',
+                      child: Text(
+                        l10n.translate('sign_in'),
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
@@ -173,15 +175,14 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
               ),
             const SizedBox(height: 12),
 
-            const _SectionHeader(
-              title: 'Continue Watching',
-              subtitle: 'Active TV shows you have started watching.',
+            _SectionHeader(
+              title: l10n.translate('continue_watching_title'),
+              subtitle: l10n.translate('active_tv_started'),
             ),
             const SizedBox(height: 12),
             if (state.continueWatching.isEmpty)
-              const _EmptyCopy(
-                text:
-                    'No active TV progress yet. Follow a show from the details page to track episodes.',
+              _EmptyCopy(
+                text: l10n.translate('no_active_tv_progress'),
               )
             else
               ...state.continueWatching.map(
@@ -192,13 +193,13 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
               ),
             const SizedBox(height: 24),
 
-            const _SectionHeader(
-              title: 'Followed Shows',
-              subtitle: 'TV titles tracked in your library queue.',
+            _SectionHeader(
+              title: l10n.translate('followed_shows'),
+              subtitle: l10n.translate('tv_titles_queue'),
             ),
             const SizedBox(height: 12),
             if (state.followedShows.isEmpty)
-              const _EmptyCopy(text: 'You are not following any shows yet.')
+              _EmptyCopy(text: l10n.translate('not_following_shows'))
             else
               ...state.followedShows.map(
                 (show) => Padding(
@@ -214,13 +215,13 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
               ),
             const SizedBox(height: 24),
 
-            const _SectionHeader(
-              title: 'Recent Episode History',
-              subtitle: 'Latest logged TV episodes.',
+            _SectionHeader(
+              title: l10n.translate('recent_episode_history'),
+              subtitle: l10n.translate('latest_logged_tv_episodes'),
             ),
             const SizedBox(height: 12),
             if (state.recentEpisodes.isEmpty)
-              const _EmptyCopy(text: 'No episode watch history found.')
+              _EmptyCopy(text: l10n.translate('no_episode_watch_history'))
             else
               ...state.recentEpisodes.map(
                 (episode) => Padding(
@@ -265,7 +266,7 @@ class _SectionHeader extends StatelessWidget {
           subtitle,
           style: GoogleFonts.dmSans(
             fontSize: 12,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
       ],
@@ -287,7 +288,7 @@ class _EmptyCopy extends StatelessWidget {
         text,
         style: GoogleFonts.dmSans(
           fontSize: 13,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
         ),
       ),
     );
@@ -397,7 +398,7 @@ class _ContinueWatchingCard extends ConsumerWidget {
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
+                                alpha: 0.72,
                               ),
                             ),
                           ),
@@ -577,7 +578,7 @@ class _FollowedShowTile extends StatelessWidget {
                     ? (isToday
                         ? const Color(0xFFFF5252)
                         : theme.colorScheme.primary)
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 fontWeight:
                     airingSoon ? FontWeight.w600 : FontWeight.normal,
               ),
@@ -586,7 +587,7 @@ class _FollowedShowTile extends StatelessWidget {
               icon: Icon(
                 Icons.bookmark_remove_outlined,
                 size: 20,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
               onPressed: onUnfollow,
               tooltip: 'Unfollow',
@@ -656,7 +657,7 @@ class _RecentEpisodeTile extends StatelessWidget {
                   'Season ${episode.seasonNumber}, Episode ${episode.episodeNumber}',
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
               ],
@@ -665,7 +666,7 @@ class _RecentEpisodeTile extends StatelessWidget {
           if (onTap != null)
             Icon(
               Icons.chevron_right_rounded,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
         ],
       ),
@@ -767,7 +768,7 @@ class _AiringScheduleSheet extends StatelessWidget {
                       : '${shows.length} show${shows.length == 1 ? '' : 's'} with scheduled episodes',
                   style: GoogleFonts.dmSans(
                     fontSize: 12.5,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
               ),
@@ -789,7 +790,7 @@ class _AiringScheduleSheet extends StatelessWidget {
                         'No upcoming episodes',
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                         ),
                       ),
                     ],
@@ -897,7 +898,7 @@ class _AiringScheduleSheet extends StatelessWidget {
                                   : Icons.notifications_off_outlined,
                               color: reminderState.preferences.isShowEnabled(show.showId)
                                   ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                  : theme.colorScheme.onSurface.withValues(alpha: 0.72),
                             ),
                           ),
                           if (daysLabel.isNotEmpty)

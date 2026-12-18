@@ -11,9 +11,9 @@ class EpisodeReminderService {
   EpisodeReminderService({
     FlutterSecureStorage? storage,
     LocalNotificationService? notificationService,
-  })  : _storage = storage ?? const FlutterSecureStorage(),
-        _notificationService =
-            notificationService ?? LocalNotificationService.instance;
+  }) : _storage = storage ?? const FlutterSecureStorage(),
+       _notificationService =
+           notificationService ?? LocalNotificationService.instance;
 
   final FlutterSecureStorage _storage;
   final LocalNotificationService _notificationService;
@@ -99,16 +99,23 @@ class EpisodeReminderService {
     }
   }
 
-  Future<void> syncScheduledNotifications({
+  Future<ReminderScheduleResult> syncScheduledNotifications({
     required List<EpisodeReminderItem> reminders,
     required EpisodeReminderPreference preferences,
   }) async {
     if (!preferences.enabled) {
       await _notificationService.cancelAllReminders();
-      return;
+      return const ReminderScheduleResult(
+        initialized: true,
+        notificationsEnabled: true,
+        exactAlarmsAllowed: true,
+        requestedCount: 0,
+        scheduledCount: 0,
+        failedCount: 0,
+      );
     }
 
-    await _notificationService.syncReminders(
+    return _notificationService.syncReminders(
       items: reminders,
       leadDays: preferences.leadDays,
       reminderHour: preferences.reminderHour,

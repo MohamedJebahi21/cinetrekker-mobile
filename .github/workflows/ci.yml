@@ -35,12 +35,11 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run tests
-        run: flutter test --coverage
-        env:
-          # Prefer CINETREKKER_* secrets; fall back to legacy names during migration.
-          CINETREKKER_SUPABASE_URL: ${{ secrets.CINETREKKER_SUPABASE_URL || secrets.SUPABASE_URL }}
-          CINETREKKER_SUPABASE_ANON_KEY: ${{ secrets.CINETREKKER_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
-          CINETREKKER_API_BASE_URL: ${{ secrets.CINETREKKER_API_BASE_URL || secrets.API_BASE_URL }}
+        run: >-
+          flutter test --coverage
+          --dart-define-from-file=.github/config/ci-dart-defines.env
 
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        run: >-
+          flutter build apk --debug
+          --dart-define-from-file=.github/config/ci-dart-defines.env

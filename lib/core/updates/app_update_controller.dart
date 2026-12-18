@@ -64,10 +64,10 @@ class AppUpdateController extends StateNotifier<AppUpdateState> {
         lastCheckedAt: DateTime.now(),
       );
       return info;
-    } catch (error) {
+    } catch (_) {
       state = state.copyWith(
         status: AppUpdateStatus.error,
-        errorMessage: 'Unable to check for updates: $error',
+        errorMessage: 'Unable to check for updates. Please try again.',
         lastCheckedAt: DateTime.now(),
       );
       return null;
@@ -82,7 +82,8 @@ class AppUpdateController extends StateNotifier<AppUpdateState> {
   }
 
   Future<bool> openDirectDownload() async {
-    final downloadUrl = state.updateInfo?.apkDownloadUrl ??
+    final downloadUrl =
+        state.updateInfo?.apkDownloadUrl ??
         state.updateInfo?.releaseUrl ??
         AppConstants.githubReleasesPageUrl;
     final uri = Uri.parse(downloadUrl);
@@ -92,6 +93,6 @@ class AppUpdateController extends StateNotifier<AppUpdateState> {
 
 final appUpdateControllerProvider =
     StateNotifierProvider<AppUpdateController, AppUpdateState>((ref) {
-  final service = ref.watch(appUpdateServiceProvider);
-  return AppUpdateController(service);
-});
+      final service = ref.watch(appUpdateServiceProvider);
+      return AppUpdateController(service);
+    });

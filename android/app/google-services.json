@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "995683674377",
+    "project_id": "cinetrekker-6249d",
+    "storage_bucket": "cinetrekker-6249d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:995683674377:android:4ef9bfaa2b89f27ead8bd8",
+        "android_client_info": {
+          "package_name": "com.cinetrekker.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_s-NLfxfMKnkEJVqPOijYGoct-64R9pM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

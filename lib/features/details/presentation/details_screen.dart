@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -7,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../core/api/tmdb_api_service.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/models/media_models.dart';
 import '../../../core/motion/haptic_service.dart';
@@ -68,6 +71,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(detailsControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
 
     ref.listen<String>(tmdbLanguageProvider, (previous, next) {
@@ -155,14 +159,17 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                         final watchedItem = ref
                             .watch(watchlistControllerProvider)
                             .watched
-                            .where((item) =>
-                                item.mediaId == widget.mediaId &&
-                                item.mediaType == widget.mediaType)
+                            .where(
+                              (item) =>
+                                  item.mediaId == widget.mediaId &&
+                                  item.mediaType == widget.mediaType,
+                            )
                             .firstOrNull;
                         _showShareModal(
                           context,
                           state.details!,
                           widget.mediaType,
+                          localizations: l10n,
                           userRating: watchedItem?.rating,
                           userReview: watchedItem?.note,
                         );
@@ -215,7 +222,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                             size: 18,
                           ),
                           label: Text(
-                            'Watch Trailer',
+                            l10n.translate('watch_trailer'),
                             style: GoogleFonts.dmSans(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -261,6 +268,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                         // 1. Poster + Title + ScoreRing + Status
                         _DetailsHeader(
                           details: state.details!,
+                          localizations: l10n,
                           heroTag: widget.heroTag,
                         ),
                         const SizedBox(height: 12),
@@ -311,6 +319,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                             !state.details!.watchProviders!.isEmpty) ...[
                           _WhereToWatchSection(
                             providers: state.details!.watchProviders!,
+                            localizations: l10n,
                           ),
                           const SizedBox(height: 20),
                         ],
@@ -326,7 +335,10 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
 
                         // 6. Cast & Crew Horizontal Rail
                         if (state.details!.cast.isNotEmpty) ...[
-                          _CastRail(cast: state.details!.cast),
+                          _CastRail(
+                            cast: state.details!.cast,
+                            localizations: l10n,
+                          ),
                           const SizedBox(height: 20),
                         ],
                       ],
@@ -336,7 +348,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                   // 7. Recommended Titles Rail
                   if (state.recommendations.isNotEmpty)
                     _MediaRail(
-                      title: 'Recommended',
+                      title: l10n.translate('recommended'),
                       items: state.recommendations,
                       onTap: (item, heroTag) => context.push(
                         '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
@@ -346,7 +358,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                   // 8. Similar Titles Rail
                   if (state.similar.isNotEmpty)
                     _MediaRail(
-                      title: 'Similar titles',
+                      title: l10n.translate('similar_titles'),
                       items: state.similar,
                       onTap: (item, heroTag) => context.push(
                         '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
@@ -382,7 +394,9 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
     }
     Haptics.buttonTap();
     final details = ref.read(detailsControllerProvider).details;
-    final title = details?.displayTitle ?? 'Official Trailer';
+    final title =
+        details?.displayTitle ??
+        ref.read(appLocalizationsProvider).translate('official_trailer');
     _showInAppTrailerModal(context, videoKey, title);
   }
 
@@ -392,9 +406,6 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
     String title,
   ) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final youtubeUrl = 'https://www.youtube.com/watch?v=$videoKey';
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -402,7 +413,103 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetCtx) => SafeArea(
+      builder: (_) => _TrailerPlayerSheet(
+        videoKey: videoKey,
+        title: title,
+        localizations: ref.read(appLocalizationsProvider),
+      ),
+    );
+  }
+
+  void _showTrailerLaunchError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ref.read(appLocalizationsProvider).translate('trailer_open_error'),
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+}
+
+class _TrailerPlayerSheet extends StatefulWidget {
+  const _TrailerPlayerSheet({
+    required this.videoKey,
+    required this.title,
+    required this.localizations,
+  });
+
+  final String videoKey;
+  final String title;
+  final AppLocalizations localizations;
+
+  @override
+  State<_TrailerPlayerSheet> createState() => _TrailerPlayerSheetState();
+}
+
+class _TrailerPlayerSheetState extends State<_TrailerPlayerSheet>
+    with WidgetsBindingObserver {
+  late final YoutubePlayerController _controller;
+  String? _webResourceError;
+
+  String get _youtubeUrl =>
+      'https://www.youtube.com/watch?v=${widget.videoKey}';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller = YoutubePlayerController(
+      params: const YoutubePlayerParams(
+        enableCaption: true,
+        showControls: true,
+        showFullscreenButton: true,
+      ),
+      onWebResourceError: (error) {
+        if (!mounted || error.isForMainFrame == false) return;
+        setState(() => _webResourceError = error.description);
+      },
+    );
+    unawaited(_loadVideo());
+  }
+
+  Future<void> _loadVideo() async {
+    try {
+      await _controller.cueVideoById(videoId: widget.videoKey);
+    } catch (_) {
+      if (mounted) setState(() => _webResourceError = 'load_failed');
+    }
+  }
+
+  Future<void> _retry() async {
+    setState(() => _webResourceError = null);
+    await _loadVideo();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      unawaited(_controller.pauseVideo());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_controller.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = widget.localizations;
+    final youtubeUrl = _youtubeUrl;
+
+    return SafeArea(
+      child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
@@ -428,7 +535,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Trailer Preview',
+                          l10n.translate('trailer_preview'),
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
@@ -436,149 +543,102 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                           ),
                         ),
                         Text(
-                          title,
+                          widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.dmSans(
                             fontSize: 12.5,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.72,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
+                    tooltip: l10n.translate('close_trailer'),
                     icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: () => Navigator.pop(sheetCtx),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
-
-              // 16:9 Video Player Card
-              GestureDetector(
-                onTap: () async {
-                  Haptics.buttonTap();
-                  try {
-                    await launchUrl(
-                      Uri.parse(youtubeUrl),
-                      mode: LaunchMode.inAppBrowserView,
-                    );
-                  } catch (_) {
-                    await launchUrl(
-                      Uri.parse(youtubeUrl),
-                      mode: LaunchMode.externalApplication,
-                    );
-                  }
-                },
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: theme.colorScheme.outlineVariant),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Semantics(
+                  label: l10n.translate('trailer_player_semantics', {
+                    'title': widget.title,
+                  }),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        YoutubePlayer(
+                          controller: _controller,
+                          aspectRatio: 16 / 9,
+                          autoFullScreen: true,
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          AppCachedImage(
-                            imageUrl:
-                                'https://img.youtube.com/vi/$videoKey/hqdefault.jpg',
-                            fit: BoxFit.cover,
-                          ),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.black.withValues(alpha: 0.6),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // Big Glowing Play Button
-                          Center(
-                            child: Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFFFF0000).withValues(alpha: 0.92),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFFF0000).withValues(alpha: 0.45),
-                                    blurRadius: 18,
-                                    spreadRadius: 2,
+                        StreamBuilder<YoutubePlayerValue>(
+                          stream: _controller.stream,
+                          initialData: _controller.value,
+                          builder: (context, snapshot) {
+                            final playerError =
+                                snapshot.data?.hasError ?? false;
+                            if (!playerError && _webResourceError == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.wifi_off_rounded,
+                                        color: Colors.white,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        l10n.translate(
+                                          'trailer_playback_error',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                      TextButton(
+                                        onPressed: _retry,
+                                        child: Text(
+                                          l10n.translate('try_again'),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow_rounded,
-                                size: 36,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          // YouTube Watermark
-                          Positioned(
-                            bottom: 10,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.75),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'YouTube',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-
-              // Action Buttons
               Row(
                 children: [
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () async {
                         Haptics.buttonTap();
-                        try {
-                          await launchUrl(
-                            Uri.parse(youtubeUrl),
-                            mode: LaunchMode.inAppBrowserView,
-                          );
-                        } catch (_) {
-                          await launchUrl(
-                            Uri.parse(youtubeUrl),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
+                        await _controller.playVideo();
                       },
-                      icon: const Icon(Icons.open_in_browser_rounded, size: 18),
-                      label: const Text('Play In-App'),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      label: Text(l10n.translate('play_in_app')),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 46),
                         shape: RoundedRectangleBorder(
@@ -592,21 +652,22 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () async {
                         Haptics.buttonTap();
-                        final appUri = Uri.https('youtu.be', '/$videoKey');
                         try {
-                          await launchUrl(
-                            appUri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        } catch (_) {
-                          await launchUrl(
+                          final opened = await launchUrl(
                             Uri.parse(youtubeUrl),
-                            mode: LaunchMode.externalApplication,
+                            mode: LaunchMode.externalNonBrowserApplication,
                           );
+                          if (!opened && context.mounted) {
+                            _showYouTubeAppUnavailable(context);
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            _showYouTubeAppUnavailable(context);
+                          }
                         }
                       },
                       icon: const Icon(Icons.smart_display_outlined, size: 18),
-                      label: const Text('YouTube App'),
+                      label: Text(l10n.translate('open_youtube_app')),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 46),
                         shape: RoundedRectangleBorder(
@@ -626,8 +687,8 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                     await Clipboard.setData(ClipboardData(text: youtubeUrl));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Trailer link copied to clipboard!'),
+                        SnackBar(
+                          content: Text(l10n.translate('trailer_link_copied')),
                           behavior: SnackBarBehavior.floating,
                           duration: Duration(seconds: 2),
                         ),
@@ -635,7 +696,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                     }
                   },
                   icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('Copy Trailer Link'),
+                  label: Text(l10n.translate('copy_trailer_link')),
                 ),
               ),
             ],
@@ -645,12 +706,11 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
     );
   }
 
-  void _showTrailerLaunchError() {
-    if (!mounted) return;
+  void _showYouTubeAppUnavailable(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('We couldn’t open this trailer. Please try again.'),
-        duration: Duration(seconds: 3),
+      SnackBar(
+        content: Text(widget.localizations.translate('youtube_unavailable')),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -661,9 +721,14 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _DetailsHeader extends StatelessWidget {
-  const _DetailsHeader({required this.details, this.heroTag});
+  const _DetailsHeader({
+    required this.details,
+    required this.localizations,
+    this.heroTag,
+  });
 
   final TmdbMediaDetails details;
+  final AppLocalizations localizations;
   final String? heroTag;
 
   @override
@@ -768,7 +833,9 @@ class _DetailsHeader extends StatelessWidget {
                   ],
                   if (details.runtime != null && details.runtime! > 0)
                     Text(
-                      '· ${details.runtime} min',
+                      localizations.translate('runtime_minutes', {
+                        'count': '${details.runtime}',
+                      }),
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         color: theme.colorScheme.onSurface.withValues(
@@ -779,7 +846,9 @@ class _DetailsHeader extends StatelessWidget {
                   if (details.numberOfSeasons != null &&
                       details.numberOfSeasons! > 0)
                     Text(
-                      '· ${details.numberOfSeasons} Seasons',
+                      localizations.translate('season_count', {
+                        'count': '${details.numberOfSeasons}',
+                      }),
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         color: theme.colorScheme.onSurface.withValues(
@@ -797,7 +866,10 @@ class _DetailsHeader extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _ScoreRing(score: details.voteAverage),
+                  _ScoreRing(
+                    score: details.voteAverage,
+                    localizations: localizations,
+                  ),
                   if (details.status != null && details.status!.isNotEmpty)
                     _StatusBadge(status: details.status!),
                 ],
@@ -848,9 +920,10 @@ class _DetailsHeader extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _ScoreRing extends StatefulWidget {
-  const _ScoreRing({required this.score});
+  const _ScoreRing({required this.score, required this.localizations});
 
   final double score;
+  final AppLocalizations localizations;
   static const _size = 46.0;
 
   @override
@@ -892,6 +965,7 @@ class _ScoreRingState extends State<_ScoreRing>
 
   @override
   Widget build(BuildContext context) {
+    final localizations = widget.localizations;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final score = widget.score;
@@ -916,7 +990,7 @@ class _ScoreRingState extends State<_ScoreRing>
                 Icon(Icons.star_rounded, color: color, size: 24),
                 const SizedBox(width: 8),
                 Text(
-                  'Community Score',
+                  localizations.translate('community_score'),
                   style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
                 ),
               ],
@@ -927,8 +1001,10 @@ class _ScoreRingState extends State<_ScoreRing>
               children: [
                 Text(
                   score > 0
-                      ? '${(score * 10).toStringAsFixed(0)}% Approval Rating'
-                      : 'Not Rated Yet',
+                      ? localizations.translate('approval_rating', {
+                          'percent': (score * 10).toStringAsFixed(0),
+                        })
+                      : localizations.translate('not_rated_yet'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -938,10 +1014,10 @@ class _ScoreRingState extends State<_ScoreRing>
                 const SizedBox(height: 8),
                 Text(
                   score >= 7.0
-                      ? 'Critically Acclaimed: Highly recommended by global film critics and TMDB community voters.'
+                      ? localizations.translate('score_acclaimed')
                       : (score >= 5.0
-                            ? 'Mixed to Positive Reception: Average community consensus.'
-                            : 'Underwhelming Consensus: Lower audience reception score.'),
+                            ? localizations.translate('score_mixed')
+                            : localizations.translate('score_low')),
                   style: GoogleFonts.dmSans(
                     fontSize: 13.5,
                     height: 1.5,
@@ -953,7 +1029,7 @@ class _ScoreRingState extends State<_ScoreRing>
             actions: [
               FilledButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(),
-                child: const Text('Close'),
+                child: Text(localizations.translate('close')),
               ),
             ],
           ),
@@ -1114,6 +1190,7 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(appLocalizationsProvider);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
 
@@ -1172,7 +1249,8 @@ class _ActionBar extends ConsumerWidget {
                           posterPath: details.posterPath,
                           backdropPath: details.backdropPath,
                           voteAverage: details.voteAverage,
-                          releaseDate: details.releaseDate ?? details.firstAirDate,
+                          releaseDate:
+                              details.releaseDate ?? details.firstAirDate,
                         );
                     Haptics.addToWatchlist();
                     AppSemantics.announceWatchlistAdd(details.displayTitle);
@@ -1180,19 +1258,26 @@ class _ActionBar extends ConsumerWidget {
                   if (context.mounted) {
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(isRemoving
-                            ? 'Removed "${details.displayTitle}" from Watchlist'
-                            : 'Added "${details.displayTitle}" to Watchlist'),
+                        content: Text(
+                          l10n.translate(
+                            isRemoving
+                                ? 'removed_from_watchlist'
+                                : 'added_to_watchlist',
+                            {'title': details.displayTitle},
+                          ),
+                        ),
                         duration: const Duration(seconds: 2),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   }
-                } catch (error) {
+                } catch (_) {
                   if (context.mounted) {
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text('Could not update Watchlist: $error'),
+                        content: Text(
+                          l10n.translate('could_not_update_watchlist'),
+                        ),
                         duration: const Duration(seconds: 3),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -1225,7 +1310,9 @@ class _ActionBar extends ConsumerWidget {
                 size: 18,
               ),
               label: Text(
-                isWatchlist ? 'Watchlist' : 'Add to list',
+                isWatchlist
+                    ? l10n.translate('watchlist')
+                    : l10n.translate('add_to_list'),
                 style: GoogleFonts.dmSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -1238,8 +1325,8 @@ class _ActionBar extends ConsumerWidget {
             child: Semantics(
               button: true,
               label: isWatched
-                  ? 'Watched. Double tap to edit score or log date.'
-                  : 'Mark as watched',
+                  ? l10n.translate('watched')
+                  : l10n.translate('mark_as_watched'),
               child: FilledButton.icon(
                 onPressed: () => _showWatchedDialog(context, ref),
                 style: FilledButton.styleFrom(
@@ -1267,7 +1354,9 @@ class _ActionBar extends ConsumerWidget {
                   size: 18,
                 ),
                 label: Text(
-                  isWatched ? 'Watched' : 'Mark seen',
+                  isWatched
+                      ? l10n.translate('watched')
+                      : l10n.translate('mark_seen'),
                   style: GoogleFonts.dmSans(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -1280,8 +1369,8 @@ class _ActionBar extends ConsumerWidget {
           Semantics(
             button: true,
             label: isFavorite
-                ? 'Favorite title. Double tap to remove from Favorites.'
-                : 'Add to Favorites',
+                ? l10n.translate('favorites')
+                : l10n.translate('add_to_favorites'),
             child: BouncyPressable(
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
@@ -1289,7 +1378,10 @@ class _ActionBar extends ConsumerWidget {
                 try {
                   await ref
                       .read(profileControllerProvider.notifier)
-                      .toggleFavoriteTitle(mediaType: mediaType, mediaId: mediaId);
+                      .toggleFavoriteTitle(
+                        mediaType: mediaType,
+                        mediaId: mediaId,
+                      );
                   if (isFavorite) {
                     Haptics.unfavorite();
                   } else {
@@ -1302,19 +1394,26 @@ class _ActionBar extends ConsumerWidget {
                   if (context.mounted) {
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(isFavorite
-                            ? 'Removed "${details.displayTitle}" from Favorites'
-                            : 'Saved "${details.displayTitle}" to Favorites'),
+                        content: Text(
+                          l10n.translate(
+                            isFavorite
+                                ? 'removed_from_favorites'
+                                : 'saved_to_favorites',
+                            {'title': details.displayTitle},
+                          ),
+                        ),
                         duration: const Duration(seconds: 2),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   }
-                } catch (error) {
+                } catch (_) {
                   if (context.mounted) {
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text('Could not update Favorites: $error'),
+                        content: Text(
+                          l10n.translate('could_not_update_favorites'),
+                        ),
                         duration: const Duration(seconds: 3),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -1353,6 +1452,7 @@ class _ActionBar extends ConsumerWidget {
   }
 
   void _showWatchedDialog(BuildContext context, WidgetRef ref) {
+    final l10n = ref.read(appLocalizationsProvider);
     double rating = 0.0;
     bool saving = false;
     final currentlyWatched = ref
@@ -1368,7 +1468,9 @@ class _ActionBar extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(18),
               ),
               title: Text(
-                currentlyWatched ? 'Update Viewing Record' : 'Mark as Watched',
+                currentlyWatched
+                    ? l10n.translate('update_view_record')
+                    : l10n.translate('mark_as_watched'),
                 style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
               ),
               content: Column(
@@ -1381,8 +1483,8 @@ class _ActionBar extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Text(
                     rating == 0
-                        ? 'Add a personal rating (optional)'
-                        : 'Your Rating: ${rating.toStringAsFixed(1)} / 10',
+                        ? l10n.translate('personal_rating_optional')
+                        : '${l10n.translate('your_rating')}: ${rating.toStringAsFixed(1)} / 10',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1393,94 +1495,133 @@ class _ActionBar extends ConsumerWidget {
                     min: 0.0,
                     max: 10.0,
                     divisions: 20,
-                    label: rating == 0 ? 'No rating' : rating.toStringAsFixed(1),
-                    onChanged: saving ? null : (val) {
-                      if (val != rating) Haptics.selection();
-                      setDialogState(() => rating = val);
-                    },
+                    label: rating == 0
+                        ? l10n.translate('no_rating')
+                        : rating.toStringAsFixed(1),
+                    onChanged: saving
+                        ? null
+                        : (val) {
+                            if (val != rating) Haptics.selection();
+                            setDialogState(() => rating = val);
+                          },
                   ),
                 ],
               ),
               actions: [
                 if (currentlyWatched)
                   TextButton(
-                    onPressed: saving ? null : () async {
-                      setDialogState(() => saving = true);
-                      try {
-                        await ref
-                            .read(watchlistControllerProvider.notifier)
-                            .removeFromWatched(mediaId: mediaId, mediaType: mediaType);
-                        if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Removed from watched history')),
-                          );
-                        }
-                      } catch (error) {
-                        setDialogState(() => saving = false);
-                        if (dialogCtx.mounted) {
-                          ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                            SnackBar(content: Text('Could not update history: $error')),
-                          );
-                        }
-                      }
-                    },
-                    child: const Text('Remove'),
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            setDialogState(() => saving = true);
+                            try {
+                              await ref
+                                  .read(watchlistControllerProvider.notifier)
+                                  .removeFromWatched(
+                                    mediaId: mediaId,
+                                    mediaType: mediaType,
+                                  );
+                              if (dialogCtx.mounted) {
+                                Navigator.of(dialogCtx).pop();
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.translate('remove_history'),
+                                    ),
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              setDialogState(() => saving = false);
+                              if (dialogCtx.mounted) {
+                                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.translate(
+                                        'could_not_update_history',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    child: Text(l10n.translate('remove')),
                   ),
                 TextButton(
-                  onPressed: saving ? null : () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Cancel'),
+                  onPressed: saving
+                      ? null
+                      : () => Navigator.of(dialogCtx).pop(),
+                  child: Text(l10n.translate('cancel')),
                 ),
                 FilledButton(
-                  onPressed: saving ? null : () async {
-                    setDialogState(() => saving = true);
-                    try {
-                      await ref
-                          .read(watchlistControllerProvider.notifier)
-                          .markWatched(
-                            mediaId: mediaId,
-                            mediaType: mediaType,
-                            rating: rating > 0 ? rating : null,
-                            title: details.displayTitle,
-                            posterPath: details.posterPath,
-                            backdropPath: details.backdropPath,
-                            voteAverage: details.voteAverage,
-                            releaseDate: details.releaseDate ?? details.firstAirDate,
-                          );
-                      Haptics.markWatched();
-                      if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Marked "${details.displayTitle}" as watched${rating > 0 ? ' (${rating.toStringAsFixed(1)} ★)' : ''}'),
-                            duration: const Duration(seconds: 4),
-                            behavior: SnackBarBehavior.floating,
-                            action: SnackBarAction(
-                              label: 'Story Card',
-                              onPressed: () {
-                                _openStoryCardDialog(
-                                  context,
-                                  details,
-                                  mediaType,
-                                  userRating: rating > 0 ? rating : null,
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          setDialogState(() => saving = true);
+                          try {
+                            await ref
+                                .read(watchlistControllerProvider.notifier)
+                                .markWatched(
+                                  mediaId: mediaId,
+                                  mediaType: mediaType,
+                                  rating: rating > 0 ? rating : null,
+                                  title: details.displayTitle,
+                                  posterPath: details.posterPath,
+                                  backdropPath: details.backdropPath,
+                                  voteAverage: details.voteAverage,
+                                  releaseDate:
+                                      details.releaseDate ??
+                                      details.firstAirDate,
                                 );
-                              },
-                            ),
-                          ),
-                        );
-                      }
-                    } catch (error) {
-                      setDialogState(() => saving = false);
-                      if (dialogCtx.mounted) {
-                        ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                          SnackBar(content: Text('Could not save viewing record: $error')),
-                        );
-                      }
-                    }
-                  },
+                            Haptics.markWatched();
+                            if (dialogCtx.mounted) {
+                              Navigator.of(dialogCtx).pop();
+                            }
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${l10n.translate('marked_title_as_watched', {'title': details.displayTitle})}${rating > 0 ? ' (${rating.toStringAsFixed(1)} ★)' : ''}',
+                                  ),
+                                  duration: const Duration(seconds: 4),
+                                  behavior: SnackBarBehavior.floating,
+                                  action: SnackBarAction(
+                                    label: l10n.translate('story_card'),
+                                    onPressed: () {
+                                      _openStoryCardDialog(
+                                        context,
+                                        details,
+                                        mediaType,
+                                        userRating: rating > 0 ? rating : null,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (_) {
+                            setDialogState(() => saving = false);
+                            if (dialogCtx.mounted) {
+                              ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    l10n.translate('could_not_save_view'),
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
                   child: saving
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Save'),
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.translate('save')),
                 ),
               ],
             );
@@ -1496,9 +1637,13 @@ class _ActionBar extends ConsumerWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _WhereToWatchSection extends StatelessWidget {
-  const _WhereToWatchSection({required this.providers});
+  const _WhereToWatchSection({
+    required this.providers,
+    required this.localizations,
+  });
 
   final TmdbWatchProvidersGroup providers;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -1534,7 +1679,7 @@ class _WhereToWatchSection extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Where to Watch',
+                    localizations.translate('where_to_watch'),
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1562,12 +1707,12 @@ class _WhereToWatchSection extends StatelessWidget {
 
           if (providers.flatrate.isNotEmpty) ...[
             Text(
-              'STREAM',
+              localizations.translate('stream').toUpperCase(),
               style: GoogleFonts.dmSans(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
             const SizedBox(height: 6),
@@ -1577,12 +1722,12 @@ class _WhereToWatchSection extends StatelessWidget {
 
           if (providers.rent.isNotEmpty) ...[
             Text(
-              'RENT',
+              localizations.translate('rent').toUpperCase(),
               style: GoogleFonts.dmSans(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
             const SizedBox(height: 6),
@@ -1592,12 +1737,12 @@ class _WhereToWatchSection extends StatelessWidget {
 
           if (providers.buy.isNotEmpty) ...[
             Text(
-              'BUY',
+              localizations.translate('buy').toUpperCase(),
               style: GoogleFonts.dmSans(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
             const SizedBox(height: 6),
@@ -1736,6 +1881,7 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(appLocalizationsProvider);
     final tracking = ref.watch(tvTrackingControllerProvider);
     final controller = ref.read(tvTrackingControllerProvider.notifier);
     final followed = tracking.isFollowed(widget.tvId);
@@ -1763,7 +1909,7 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Episodes Tracker',
+                  l10n.translate('episodes_tracker'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.spaceGrotesk(
@@ -1799,7 +1945,9 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                   }
                 },
                 child: Text(
-                  followed ? 'Tracking ✓' : 'Track Show',
+                  followed
+                      ? l10n.translate('tracking_show')
+                      : l10n.translate('track_show'),
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -1849,7 +1997,8 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                 Builder(
                   builder: (context) {
                     final seasonEpisodes = _seasonData!.episodes;
-                    final isSeasonFullyWatched = seasonEpisodes.isNotEmpty &&
+                    final isSeasonFullyWatched =
+                        seasonEpisodes.isNotEmpty &&
                         seasonEpisodes.every(
                           (ep) => tracking.isEpisodeWatched(
                             showId: widget.tvId,
@@ -1871,7 +2020,9 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Unmarked Season $_selectedSeasonNumber',
+                                  l10n.translate('unmarked_season', {
+                                    'number': '$_selectedSeasonNumber',
+                                  }),
                                 ),
                                 duration: const Duration(seconds: 2),
                               ),
@@ -1890,7 +2041,9 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Marked Season $_selectedSeasonNumber as watched!',
+                                  l10n.translate('marked_season_watched', {
+                                    'number': '$_selectedSeasonNumber',
+                                  }),
                                 ),
                                 duration: const Duration(seconds: 2),
                               ),
@@ -1905,7 +2058,9 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                         size: 16,
                       ),
                       label: Text(
-                        isSeasonFullyWatched ? 'Unmark season' : 'All seen',
+                        isSeasonFullyWatched
+                            ? l10n.translate('unmark_season')
+                            : l10n.translate('all_seen'),
                         style: const TextStyle(fontSize: 12),
                       ),
                       style: TextButton.styleFrom(
@@ -1996,7 +2151,7 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                               style: GoogleFonts.dmSans(
                                 fontSize: 11,
                                 color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
+                                  alpha: 0.72,
                                 ),
                               ),
                             ),
@@ -2045,9 +2200,10 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _CastRail extends StatelessWidget {
-  const _CastRail({required this.cast});
+  const _CastRail({required this.cast, required this.localizations});
 
   final List<TmdbCastMember> cast;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -2057,7 +2213,7 @@ class _CastRail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Top Cast',
+          localizations.translate('top_cast'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -2115,7 +2271,7 @@ class _CastRail extends StatelessWidget {
                           style: GoogleFonts.dmSans(
                             fontSize: 10.5,
                             color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.50,
+                              alpha: 0.72,
                             ),
                           ),
                         ),
@@ -2278,12 +2434,13 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
     final notifier = ref.read(commentsControllerProvider.notifier);
     final session = ref.watch(authControllerProvider).valueOrNull;
     final theme = Theme.of(context);
+    final l10n = ref.watch(appLocalizationsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Reviews & Comments',
+          l10n.translate('reviews_comments'),
           style: GoogleFonts.spaceGrotesk(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -2311,10 +2468,12 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Sign in to post reviews, star ratings, and join community discussions.',
+                    l10n.translate('sign_in_to_review'),
                     style: GoogleFonts.dmSans(
                       fontSize: 13,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.75,
+                      ),
                     ),
                   ),
                 ),
@@ -2322,13 +2481,16 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                 FilledButton.tonal(
                   onPressed: () => context.push('/login'),
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   child: Text(
-                    'Sign In',
+                    l10n.translate('sign_in'),
                     style: GoogleFonts.dmSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -2353,15 +2515,15 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                   controller: _commentController,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    hintText: 'Share your thoughts on this title…',
+                  decoration: InputDecoration(
+                    hintText: l10n.translate('review_hint'),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
                     Text(
-                      'Rating: ',
+                      '${l10n.translate('your_rating')}: ',
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -2387,7 +2549,7 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                             color: isSelected
                                 ? const Color(0xFFFFC107)
                                 : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.35,
+                                    alpha: 0.72,
                                   ),
                           ),
                         ),
@@ -2410,7 +2572,7 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                 Row(
                   children: [
                     FilterChip(
-                      label: const Text('Spoiler'),
+                      label: Text(l10n.translate('spoiler')),
                       selected: _spoiler,
                       onSelected: (val) => setState(() => _spoiler = val),
                     ),
@@ -2429,7 +2591,7 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                         _commentController.clear();
                         setState(() => _rating = 0.0);
                       },
-                      child: const Text('Post Review'),
+                      child: Text(l10n.translate('post_review')),
                     ),
                   ],
                 ),
@@ -2456,9 +2618,9 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'No reviews yet. Be the first to share your thoughts!',
+              l10n.translate('no_reviews_yet'),
               style: GoogleFonts.dmSans(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
           )
@@ -2549,6 +2711,7 @@ void _showShareModal(
   BuildContext context,
   TmdbMediaDetails details,
   String mediaType, {
+  required AppLocalizations localizations,
   double? userRating,
   String? userReview,
 }) {
@@ -2561,8 +2724,8 @@ void _showShareModal(
   final year = (details.releaseDate?.isNotEmpty ?? false)
       ? details.releaseDate!.split('-').first
       : (details.firstAirDate?.isNotEmpty ?? false)
-          ? details.firstAirDate!.split('-').first
-          : '';
+      ? details.firstAirDate!.split('-').first
+      : '';
 
   showModalBottomSheet(
     context: context,
@@ -2592,7 +2755,7 @@ void _showShareModal(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Share Title',
+                  localizations.translate('share_title'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -2699,7 +2862,7 @@ void _showShareModal(
                                     const SizedBox(width: 4),
                                     Text(
                                       userRating != null && userRating > 0
-                                          ? '${userRating.toStringAsFixed(1)} (My Rating)'
+                                          ? '${userRating.toStringAsFixed(1)} (${localizations.translate('my_rating')})'
                                           : vote,
                                       style: GoogleFonts.spaceGrotesk(
                                         fontSize: 15,
@@ -2774,14 +2937,14 @@ void _showShareModal(
                       Clipboard.setData(ClipboardData(text: '$title: $url'));
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Link copied to clipboard!'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(localizations.translate('link_copied')),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Copy Link'),
+                    label: Text(localizations.translate('copy_link')),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 46),
                       shape: RoundedRectangleBorder(
@@ -2795,7 +2958,16 @@ void _showShareModal(
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       Haptics.buttonTap();
-                      final text = 'Watching "$title" on CineTrekker! $url';
+                      final text = localizations.translate(
+                        userRating != null && userRating > 0
+                            ? 'share_message_rated'
+                            : 'share_message_tracking',
+                        {
+                          'title': title,
+                          'rating': userRating?.toStringAsFixed(1) ?? '',
+                          'url': url,
+                        },
+                      );
                       try {
                         await Share.share(text, subject: title);
                       } catch (_) {
@@ -2804,16 +2976,18 @@ void _showShareModal(
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Link copied to clipboard!'),
-                              duration: Duration(seconds: 2),
+                            SnackBar(
+                              content: Text(
+                                localizations.translate('link_copied'),
+                              ),
+                              duration: const Duration(seconds: 2),
                             ),
                           );
                         }
                       }
                     },
                     icon: const Icon(Icons.share_rounded, size: 18),
-                    label: const Text('Share'),
+                    label: Text(localizations.translate('share')),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 46),
                       shape: RoundedRectangleBorder(
@@ -2839,7 +3013,7 @@ void _showShareModal(
                   );
                 },
                 icon: const Icon(Icons.photo_library_outlined, size: 18),
-                label: const Text('Export 9:16 Story Card'),
+                label: Text(localizations.translate('export_story_card')),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 46),
                   shape: RoundedRectangleBorder(
@@ -2866,8 +3040,8 @@ void _openStoryCardDialog(
   final year = (details.releaseDate?.isNotEmpty ?? false)
       ? details.releaseDate!.split('-').first
       : (details.firstAirDate?.isNotEmpty ?? false)
-          ? details.firstAirDate!.split('-').first
-          : null;
+      ? details.firstAirDate!.split('-').first
+      : null;
 
   CinematicShareCardDialog.show(
     context,

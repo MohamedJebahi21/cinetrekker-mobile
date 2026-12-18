@@ -31,6 +31,13 @@ void main() {
         '"Line 1\nLine 2"',
       );
     });
+
+    test('neutralizes spreadsheet formula prefixes in text fields', () {
+      expect(DataExportService.escapeCsvValue('=1+1'), "'=1+1");
+      expect(DataExportService.escapeCsvValue('  @SUM(A1:A2)'), "'  @SUM(A1:A2)");
+      expect(DataExportService.escapeCsvValue('\t=1+1'), "'\t=1+1");
+      expect(DataExportService.escapeCsvValue(-2), '-2');
+    });
   });
 
   group('Letterboxd CSV Generation', () {

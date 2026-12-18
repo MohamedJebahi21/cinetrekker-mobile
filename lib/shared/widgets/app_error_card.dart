@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AppErrorCard extends StatelessWidget {
+import '../../core/localization/app_localizations.dart';
+
+class AppErrorCard extends ConsumerWidget {
   const AppErrorCard({
     super.key,
     required this.message,
     required this.onRetry,
-    this.title = 'Failed to load',
+    this.title,
   });
 
   final String message;
   final VoidCallback onRetry;
-  final String title;
+  final String? title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final localizations = ref.watch(appLocalizationsProvider);
+    final displayTitle = title ?? localizations.translate('failed_to_load');
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       elevation: 0,
@@ -41,7 +46,7 @@ class AppErrorCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    title,
+                    displayTitle,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onErrorContainer,
                       fontWeight: FontWeight.bold,
@@ -65,7 +70,7 @@ class AppErrorCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try again'),
+                label: Text(localizations.translate('try_again')),
                 style: TextButton.styleFrom(
                   foregroundColor: theme.colorScheme.error,
                   padding: const EdgeInsets.symmetric(

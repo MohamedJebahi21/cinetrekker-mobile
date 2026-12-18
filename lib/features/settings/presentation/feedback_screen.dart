@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/motion/haptic_service.dart';
 import '../../../core/utils/validation.dart';
 import '../data/feedback_repository.dart';
@@ -45,6 +46,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = ref.read(appLocalizationsProvider);
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -79,28 +81,25 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       Haptics.error();
       setState(() {
         _isSubmitting = false;
-        _error = 'Unable to send feedback. Please try again later.';
+        _error = l10n.translate('feedback_send_error');
       });
     }
   }
 
   Future<void> _openWebsiteFeedback() async {
+    final l10n = ref.read(appLocalizationsProvider);
     final uri = Uri.parse('https://cinetrekker.vercel.app/feedback');
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open the website feedback page.'),
-          ),
+          SnackBar(content: Text(l10n.translate('feedback_website_error'))),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open the website feedback page.'),
-          ),
+          SnackBar(content: Text(l10n.translate('feedback_website_error'))),
         );
       }
     }
@@ -109,10 +108,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(appLocalizationsProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Feedback',
+          l10n.translate('feedback_title'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -120,7 +120,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           Text(
-            'We would love to hear from you.',
+            l10n.translate('feedback_intro_title'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -130,7 +130,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Tell us what is working, what could be better, or what you would like to see next in CineTrekker.',
+            l10n.translate('feedback_intro_body'),
             style: GoogleFonts.dmSans(
               fontSize: 14,
               height: 1.5,
@@ -158,7 +158,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Thanks for your feedback! It was sent successfully.',
+                      l10n.translate('feedback_success'),
                       style: GoogleFonts.dmSans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
@@ -206,7 +206,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     onPressed: _openWebsiteFeedback,
                     icon: const Icon(Icons.open_in_new_rounded, size: 16),
                     label: Text(
-                      'Open website feedback page',
+                      l10n.translate('feedback_open_website'),
                       style: GoogleFonts.dmSans(fontSize: 13),
                     ),
                   ),
@@ -224,23 +224,27 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   textCapitalization: TextCapitalization.words,
                   style: GoogleFonts.dmSans(color: theme.colorScheme.onSurface),
                   decoration: InputDecoration(
-                    labelText: 'Name',
+                    labelText: l10n.translate('feedback_name'),
                     labelStyle: GoogleFonts.dmSans(
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.55,
+                        alpha: 0.72,
                       ),
                     ),
-                    hintText: 'Your name',
+                    hintText: l10n.translate('feedback_name_hint'),
                     prefixIcon: Icon(
                       Icons.person_outline,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
                   validator: (value) {
                     final text = value?.trim() ?? '';
-                    if (text.isEmpty) return 'Please enter your name.';
+                    if (text.isEmpty) {
+                      return l10n.translate('feedback_name_required');
+                    }
                     if (text.length > 120) {
-                      return 'Name must be 120 characters or fewer.';
+                      return l10n.translate('feedback_name_too_long');
                     }
                     return null;
                   },
@@ -253,25 +257,27 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   autofillHints: const [AutofillHints.email],
                   style: GoogleFonts.dmSans(color: theme.colorScheme.onSurface),
                   decoration: InputDecoration(
-                    labelText: 'Email',
+                    labelText: l10n.translate('feedback_email'),
                     labelStyle: GoogleFonts.dmSans(
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.55,
+                        alpha: 0.72,
                       ),
                     ),
                     hintText: 'you@example.com',
                     prefixIcon: Icon(
                       Icons.email_outlined,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
                   validator: (value) {
                     final email = value?.trim() ?? '';
                     if (email.isEmpty) {
-                      return 'Please enter your email address.';
+                      return l10n.translate('feedback_email_required');
                     }
                     if (!isValidEmail(email)) {
-                      return 'Please enter a valid email address.';
+                      return l10n.translate('feedback_email_invalid');
                     }
                     return null;
                   },
@@ -285,29 +291,31 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   style: GoogleFonts.dmSans(color: theme.colorScheme.onSurface),
                   decoration: InputDecoration(
-                    labelText: 'Message',
+                    labelText: l10n.translate('feedback_message'),
                     labelStyle: GoogleFonts.dmSans(
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.55,
+                        alpha: 0.72,
                       ),
                     ),
-                    hintText: 'Share your feedback...',
+                    hintText: l10n.translate('feedback_message_hint'),
                     alignLabelWithHint: true,
                     prefixIcon: Padding(
                       padding: const EdgeInsets.only(bottom: 92),
                       child: Icon(
                         Icons.chat_bubble_outline_rounded,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.5,
+                          alpha: 0.72,
                         ),
                       ),
                     ),
                   ),
                   validator: (value) {
                     final message = value?.trim() ?? '';
-                    if (message.isEmpty) return 'Please enter a message.';
+                    if (message.isEmpty) {
+                      return l10n.translate('feedback_message_required');
+                    }
                     if (message.length > 4000) {
-                      return 'Message must be 4000 characters or fewer.';
+                      return l10n.translate('feedback_message_too_long');
                     }
                     return null;
                   },
@@ -334,7 +342,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                           )
                         : const Icon(Icons.send_rounded, size: 18),
                     label: Text(
-                      _isSubmitting ? 'Sending...' : 'Send feedback',
+                      l10n.translate(
+                        _isSubmitting ? 'feedback_sending' : 'feedback_send',
+                      ),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                   ),

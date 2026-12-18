@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import 'people_controller.dart';
 
@@ -47,13 +48,14 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     final state = ref.watch(peopleControllerProvider);
     final controller = ref.read(peopleControllerProvider.notifier);
     final session = ref.watch(authControllerProvider).valueOrNull;
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'People',
+          l10n.translate('people'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -81,7 +83,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Sign in to follow people, see their updates, and share your watch history.',
+                        l10n.translate('sign_in_follow_people'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           color: theme.colorScheme.onSurface.withValues(
@@ -94,7 +96,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     TextButton(
                       onPressed: () => context.push('/login'),
                       child: Text(
-                        'Sign In',
+                        l10n.translate('sign_in'),
                         style: GoogleFonts.dmSans(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -125,11 +127,11 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 padding: const EdgeInsets.only(top: 32),
                 child: Center(
                   child: Text(
-                    'No public profiles available.',
+                    l10n.translate('no_public_profiles'),
                     style: GoogleFonts.dmSans(
                       fontSize: 14,
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.45,
+                        alpha: 0.72,
                       ),
                     ),
                   ),
@@ -185,13 +187,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             ),
                           ),
                           subtitle: Text(
-                            person.bio ?? 'No bio',
+                            person.bio ?? l10n.translate('no_bio'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.50,
+                                alpha: 0.72,
                               ),
                             ),
                           ),
@@ -231,10 +233,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             ),
                             child: Text(
                               session == null
-                                  ? 'Sign in'
+                                  ? l10n.translate('sign_in')
                                   : isFollowing
-                                  ? 'Unfollow'
-                                  : 'Follow',
+                                  ? l10n.translate('unfollow')
+                                  : l10n.translate('follow'),
                               style: GoogleFonts.dmSans(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -258,7 +260,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                               .read(peopleControllerProvider.notifier)
                               .loadMore(),
                     child: Text(
-                      'Load more',
+                      l10n.translate('load_more'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                   ),

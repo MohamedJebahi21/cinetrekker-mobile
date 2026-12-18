@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/accessibility/reduced_motion_controller.dart';
 import '../../../core/accessibility/text_scale_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/theme/theme_controller.dart';
 
@@ -29,6 +30,7 @@ class AccessibilityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeStyle = ref.watch(themeControllerProvider);
     final localeStyle = ref.watch(localeControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final textScaleStyle = ref.watch(textScaleControllerProvider);
     final motionStyle = ref.watch(reducedMotionControllerProvider);
     final theme = Theme.of(context);
@@ -37,7 +39,7 @@ class AccessibilityScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Accessibility',
+          l10n.translate('a11y_accessibility_title'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -45,7 +47,7 @@ class AccessibilityScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           Text(
-            'Make CineTrekker work for you.',
+            l10n.translate('a11y_intro_title'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -55,7 +57,7 @@ class AccessibilityScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Adjust the visual experience and motion preferences. These choices are saved on this device.',
+            l10n.translate('a11y_intro_body'),
             style: GoogleFonts.dmSans(
               fontSize: 14,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
@@ -80,10 +82,10 @@ class AccessibilityScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose the appearance that is easiest to read.',
+                  l10n.translate('a11y_theme_help'),
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -107,10 +109,18 @@ class AccessibilityScreen extends ConsumerWidget {
                         ].map((style) {
                           final isActive = themeStyle == style;
                           final label = switch (style) {
-                            CineTrekkerThemeStyle.system => 'System',
-                            CineTrekkerThemeStyle.light => 'Light',
-                            CineTrekkerThemeStyle.dark => 'Dark',
-                            CineTrekkerThemeStyle.oled => 'OLED',
+                            CineTrekkerThemeStyle.system => l10n.translate(
+                              'a11y_system',
+                            ),
+                            CineTrekkerThemeStyle.light => l10n.translate(
+                              'a11y_light',
+                            ),
+                            CineTrekkerThemeStyle.dark => l10n.translate(
+                              'a11y_dark',
+                            ),
+                            CineTrekkerThemeStyle.oled => l10n.translate(
+                              'a11y_oled',
+                            ),
                           };
                           return Expanded(
                             child: GestureDetector(
@@ -172,7 +182,7 @@ class AccessibilityScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Text size',
+                  l10n.translate('a11y_text_size'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -181,10 +191,10 @@ class AccessibilityScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Increase text size without changing your device settings.',
+                  l10n.translate('a11y_text_size_help'),
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -207,9 +217,15 @@ class AccessibilityScreen extends ConsumerWidget {
                         ].map((style) {
                           final isActive = textScaleStyle == style;
                           final label = switch (style) {
-                            CineTrekkerTextScaleStyle.system => 'System',
-                            CineTrekkerTextScaleStyle.large => 'Large',
-                            CineTrekkerTextScaleStyle.xLarge => 'Extra Large',
+                            CineTrekkerTextScaleStyle.system => l10n.translate(
+                              'a11y_system',
+                            ),
+                            CineTrekkerTextScaleStyle.large => l10n.translate(
+                              'a11y_large',
+                            ),
+                            CineTrekkerTextScaleStyle.xLarge => l10n.translate(
+                              'a11y_extra_large',
+                            ),
                           };
                           return Expanded(
                             child: GestureDetector(
@@ -280,10 +296,10 @@ class AccessibilityScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose the language used for the interface and movie data.',
+                  l10n.translate('a11y_language_help'),
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -296,12 +312,17 @@ class AccessibilityScreen extends ConsumerWidget {
                   decoration: InputDecoration(
                     prefixIcon: Icon(
                       Icons.translate_outlined,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
                   items:
                       [
-                        (CineTrekkerLocaleStyle.system, 'System default'),
+                        (
+                          CineTrekkerLocaleStyle.system,
+                          l10n.translate('a11y_system_default'),
+                        ),
                         (CineTrekkerLocaleStyle.en, 'English'),
                         (CineTrekkerLocaleStyle.ar, 'العربية'),
                         (CineTrekkerLocaleStyle.fr, 'Français'),
@@ -350,7 +371,7 @@ class AccessibilityScreen extends ConsumerWidget {
                 color: theme.colorScheme.primary,
               ),
               title: Text(
-                'Reduce motion',
+                l10n.translate('a11y_reduce_motion'),
                 style: GoogleFonts.spaceGrotesk(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -358,10 +379,10 @@ class AccessibilityScreen extends ConsumerWidget {
                 ),
               ),
               subtitle: Text(
-                'Use simpler transitions and minimize animation.',
+                l10n.translate('a11y_reduce_motion_help'),
                 style: GoogleFonts.dmSans(
                   fontSize: 12,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
               ),
             ),
@@ -369,7 +390,7 @@ class AccessibilityScreen extends ConsumerWidget {
           const SizedBox(height: 24),
 
           Text(
-            'Built-in accessibility',
+            l10n.translate('a11y_built_in'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -381,28 +402,24 @@ class AccessibilityScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: _glassCard(theme, isDark),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _FeatureRow(
                   icon: Icons.keyboard_alt_outlined,
-                  text:
-                      'Controls use platform screen reader semantics and keyboard focus behavior.',
+                  text: l10n.translate('a11y_screen_reader'),
                 ),
                 _FeatureRow(
                   icon: Icons.image_outlined,
-                  text:
-                      'Images include descriptive labels where the content is meaningful.',
+                  text: l10n.translate('a11y_image_labels'),
                 ),
                 _FeatureRow(
                   icon: Icons.touch_app_outlined,
-                  text:
-                      'Interactive controls provide clear labels, states, and loading feedback.',
+                  text: l10n.translate('a11y_control_feedback'),
                 ),
                 _FeatureRow(
                   icon: Icons.sync_outlined,
-                  text:
-                      'Your preferences are stored locally and do not change your shared account data.',
+                  text: l10n.translate('a11y_local_preferences'),
                 ),
               ],
             ),
@@ -425,7 +442,7 @@ class AccessibilityScreen extends ConsumerWidget {
             },
             icon: const Icon(Icons.restart_alt_rounded, size: 18),
             label: Text(
-              'Reset accessibility settings',
+              l10n.translate('a11y_reset'),
               style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(

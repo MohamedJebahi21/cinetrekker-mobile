@@ -16,6 +16,7 @@ void main() {
         describeAppError(error),
         'We couldn’t reach CineTrekker. Check your connection and try again.',
       );
+      expect(appErrorMessageKey(error), 'error_connection');
     });
 
     test('does not expose credentials for authentication failures', () {
@@ -32,6 +33,7 @@ void main() {
         describeAppError(error),
         'Your session needs attention. Please sign in again.',
       );
+      expect(appErrorMessageKey(error), 'error_auth');
     });
 
     test('does not expose raw state or format exceptions', () {
@@ -43,6 +45,25 @@ void main() {
         describeAppError(const FormatException('raw parser detail')),
         'We received an unexpected response. Please try again.',
       );
+      expect(
+        appErrorMessageKey(const FormatException('raw parser detail')),
+        'error_unexpected_response',
+      );
+    });
+
+    test('maps service and generic failures to translation keys', () {
+      final serviceError = DioException(
+        requestOptions: requestOptions,
+        response: Response<void>(
+          requestOptions: requestOptions,
+          statusCode: 503,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      expect(appErrorMessageKey(serviceError), 'error_service');
+      expect(appErrorMessageKey(StateError('private detail')), 'error_load');
+      expect(appErrorMessageKey(Exception('private detail')), 'error_generic');
     });
   });
 }

@@ -10,6 +10,7 @@ import 'core/auth/oauth_callback_host.dart';
 import 'core/constants/environment.dart';
 import 'core/errors/app_crash_fallback.dart';
 import 'core/notifications/local_notification_service.dart';
+import 'core/notifications/remote_notification_service.dart';
 import 'core/utils/crash_reporting_service.dart';
 
 Future<void> main() async {
@@ -26,6 +27,7 @@ Future<void> main() async {
           );
 
           unawaited(LocalNotificationService.instance.initialize());
+          await RemoteNotificationService.instance.initialize();
 
           ErrorWidget.builder = (_) => const AppCrashFallback();
 

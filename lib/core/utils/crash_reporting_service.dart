@@ -23,8 +23,9 @@ class CrashReportingService {
   }
 
   void recordError(dynamic error, StackTrace? stack, {String? reason}) {
+    final safeError = StateError('Application error (${error.runtimeType}).');
     if (kDebugMode) {
-      debugPrint('[CrashReporter] Uncaught Error: $error');
+      debugPrint('[CrashReporter] Uncaught error type: ${error.runtimeType}');
       if (reason != null) {
         debugPrint('[CrashReporter] Reason: $reason');
       }
@@ -35,7 +36,7 @@ class CrashReportingService {
 
     if (_sentryEnabled) {
       Sentry.captureException(
-        error,
+        safeError,
         stackTrace: stack,
         withScope: (scope) {
           if (reason != null && reason.isNotEmpty) {
@@ -50,8 +51,7 @@ class CrashReportingService {
     recordError(
       details.exception,
       details.stack,
-      reason:
-          'Flutter framework error: ${details.context?.toString() ?? 'unknown context'}',
+      reason: 'Flutter framework error',
     );
   }
 }

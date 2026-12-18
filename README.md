@@ -135,20 +135,14 @@ lib/
    flutter pub get
    ```
 
-3. **Run the app (zero-config development)**
-   The app includes production fallback endpoints for a basic run:
-   ```bash
-   flutter run
-   ```
-   Or press **F5** in VS Code to use the `CineTrekker (Development)` launch profile.
-
-4. **Optional: Custom Environment Overrides**
-   To point to your own Supabase instance or staging backend:
+3. **Configure and run the app**
+   No production service URLs or credentials are bundled as Dart defaults. Copy the example file, replace its placeholders with your own Supabase/API configuration, then run:
    ```bash
    cp .env.example .env
-   # Edit .env with your own configuration
+   # Edit .env with your own Supabase URL, anon key, and API URL
    flutter run --dart-define-from-file=.env
    ```
+   In VS Code, use the `CineTrekker (.env Custom Defines)` launch profile after creating `.env`. Other launch profiles show the setup gate until valid configuration is supplied.
 
 ### Building a Release APK
 
@@ -163,7 +157,7 @@ flutter build apk --release --obfuscate \
 
 The APK will be at `build/app/outputs/flutter-apk/app-release.apk`. The repository's automated release workflow also requires configured GitHub Actions secrets for signing and production dart-defines; see [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
-The Android project uses Gradle 9.3.1, Android Gradle Plugin 9.1.1, and Kotlin Gradle Plugin 2.4.10 to meet Flutter 3.50.3's Android build-tool minimums. Regular Linux CI compiles a debug APK, and release CI keeps Flutter's dependency validation enabled. The upgraded combination must pass CI before release.
+The Android project uses Gradle 9.3.1, Android Gradle Plugin 9.1.1, and Kotlin Gradle Plugin 2.4.10 to meet Flutter 3.50.3's Android build-tool minimums. Regular Linux CI compiles a debug APK with a checked-in non-production `.invalid` configuration. Release builds require valid release signing; debug signing is never used as a release fallback.
 
 ### iOS setup and simulator build
 
@@ -174,7 +168,7 @@ flutter pub get
 open ios/Runner.xcworkspace
 ```
 
-The provisional bundle identifier is `com.cinetrekker.android`, the display name is CineTrekker, and the minimum iOS deployment target is 15.0. The `cinetrekker` URL scheme handles the existing `cinetrekker://auth/callback` and `cinetrekker://auth/reset` Supabase redirects; add both URLs to the Supabase Auth redirect allowlist. Universal Links are not enabled. Flutter 3.44+ uses Swift Package Manager by default and falls back to CocoaPods for plugins that do not yet provide Swift package support.
+The provisional bundle identifier is `com.cinetrekker.android`, the display name is CineTrekker, and the minimum iOS deployment target is 15.0. The `cinetrekker` URL scheme handles the `cinetrekker://auth/callback` and `cinetrekker://auth/reset` Supabase redirects. Add `cinetrekker://auth/callback` and the narrow wildcard `cinetrekker://auth/reset?state=*` to the Supabase Auth redirect allowlist; the recovery callback includes a per-request state value and Supabase matches allowlist entries against the full URL. Universal Links are not enabled. Flutter 3.44+ uses Swift Package Manager by default and falls back to CocoaPods for plugins that do not yet provide Swift package support.
 
 Run on an iOS simulator or build without signing:
 
@@ -206,7 +200,7 @@ Client-side filters are **not** authorization. Apply and verify Supabase Row Lev
 
 ## 🔔 Episode Notifications
 
-Scheduled episode reminders use the device's local timezone and are capped to the 64 soonest pending notifications on iOS. Android keeps its existing notification channel, exact-alarm permissions, and reboot restoration. iOS asks for notification authorization when the user enables reminders; tap routing and delivery still require physical-device verification before an iOS release.
+Scheduled episode reminders use the device's local timezone and are capped to the 64 soonest pending notifications on iOS. Android requests notification and exact-alarm access as needed, falls back to inexact alarms if exact access is declined, and restores schedules after reboot. Settings reports actual scheduling and permission results. iOS asks for notification authorization when the user enables reminders; tap routing and delivery still require physical-device verification before an iOS release.
 
 ---
 

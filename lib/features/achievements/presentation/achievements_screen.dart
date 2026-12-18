@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import 'achievements_controller.dart';
 
@@ -26,6 +27,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(achievementsControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
 
     ref.listen<String>(tmdbLanguageProvider, (previous, next) {
@@ -39,7 +41,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Achievements',
+          l10n.translate('achievements'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -66,6 +68,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
               ),
             const SizedBox(height: 16),
             _SummaryCard(
+              localizations: l10n,
               unlocked: state.unlocked,
               total: state.total,
               percentage: state.percentage,
@@ -86,7 +89,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'No achievements available',
+                        l10n.translate('no_achievements'),
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -95,19 +98,19 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Start logging movies and TV shows to unlock trek badges.',
+                        l10n.translate('log_to_unlock_badges'),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
                         onPressed: () => context.push('/discover'),
-                        child: const Text('Discover Titles'),
+                        child: Text(l10n.translate('discover_titles')),
                       ),
                     ],
                   ),
@@ -117,7 +120,10 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
               ...state.achievements.map(
                 (achievement) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _AchievementTile(achievement: achievement),
+                  child: _AchievementTile(
+                    achievement: achievement,
+                    localizations: l10n,
+                  ),
                 ),
               ),
           ],
@@ -129,11 +135,13 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
+    required this.localizations,
     required this.unlocked,
     required this.total,
     required this.percentage,
   });
 
+  final AppLocalizations localizations;
   final int unlocked;
   final int total;
   final int percentage;
@@ -164,7 +172,7 @@ class _SummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Overall Progress',
+                localizations.translate('overall_progress'),
                 style: GoogleFonts.spaceGrotesk(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -183,10 +191,10 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '$unlocked of $total unlocked',
+            '$unlocked / $total ${localizations.translate('unlocked').toLowerCase()}',
             style: GoogleFonts.dmSans(
               fontSize: 13,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: 14),
@@ -208,9 +216,13 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _AchievementTile extends StatelessWidget {
-  const _AchievementTile({required this.achievement});
+  const _AchievementTile({
+    required this.achievement,
+    required this.localizations,
+  });
 
   final AchievementItem achievement;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -246,72 +258,82 @@ class _AchievementTile extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: accent.withValues(alpha: 0.15),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.5),
-              width: 1.5,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: 0.15),
+              border: Border.all(
+                color: accent.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(achievement.icon, style: const TextStyle(fontSize: 20)),
+          ),
+          title: Text(
+            localizations.translate(
+              'achievement_${achievement.id.replaceAll('-', '_')}_title',
+            ),
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface,
             ),
           ),
-          alignment: Alignment.center,
-          child: Text(achievement.icon, style: const TextStyle(fontSize: 20)),
-        ),
-        title: Text(
-          achievement.title,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: theme.colorScheme.onSurface,
+          subtitle: Text(
+            localizations.translate(
+              'achievement_${achievement.id.replaceAll('-', '_')}_description',
+            ),
+            style: GoogleFonts.dmSans(
+              fontSize: 12.5,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+            ),
           ),
-        ),
-        subtitle: Text(
-          achievement.description,
-          style: GoogleFonts.dmSans(
-            fontSize: 12.5,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-          ),
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: achievement.unlocked
-                    ? accent.withValues(alpha: 0.15)
-                    : colorScheme.onSurface.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                achievement.unlocked ? 'Unlocked' : 'Locked',
-                style: GoogleFonts.dmSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
                   color: achievement.unlocked
-                      ? (isDark ? accent : Colors.black87)
-                      : colorScheme.onSurface.withValues(alpha: 0.4),
+                      ? accent.withValues(alpha: 0.15)
+                      : colorScheme.onSurface.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  localizations.translate(
+                    achievement.unlocked ? 'unlocked' : 'locked',
+                  ),
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: achievement.unlocked
+                        ? (isDark ? accent : Colors.black87)
+                        : colorScheme.onSurface.withValues(alpha: 0.4),
+                  ),
                 ),
               ),
-            ),
-            if (achievement.progress != null && achievement.target != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                '${achievement.progress}/${achievement.target}',
-                style: GoogleFonts.dmSans(
-                  fontSize: 11,
-                  color: colorScheme.onSurface.withValues(alpha: 0.4),
+              if (achievement.progress != null &&
+                  achievement.target != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '${achievement.progress}/${achievement.target}',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    color: colorScheme.onSurface.withValues(alpha: 0.4),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }

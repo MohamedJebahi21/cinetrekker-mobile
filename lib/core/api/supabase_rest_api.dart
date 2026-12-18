@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
@@ -13,6 +14,16 @@ class SupabaseRestApi {
   final String? accessToken;
   final Future<String?> Function()? _refreshAccessToken;
   Dio? _dioInstance;
+
+  static const String _authRetryAttemptedKey =
+      'cinetrekker_auth_retry_attempted';
+
+  @visibleForTesting
+  static const String authRetryAttemptedKey = _authRetryAttemptedKey;
+
+  @visibleForTesting
+  static bool shouldRefreshAfterUnauthorized(RequestOptions request) =>
+      request.extra[_authRetryAttemptedKey] != true;
 
   Dio get _dio {
     final existing = _dioInstance;
@@ -32,7 +43,9 @@ class SupabaseRestApi {
       dio.interceptors.add(
         InterceptorsWrapper(
           onError: (error, handler) async {
-            if (error.response?.statusCode != 401) {
+            final request = error.requestOptions;
+            if (error.response?.statusCode != 401 ||
+                !shouldRefreshAfterUnauthorized(request)) {
               return handler.next(error);
             }
 
@@ -42,7 +55,7 @@ class SupabaseRestApi {
                 return handler.next(error);
               }
 
-              final request = error.requestOptions;
+              request.extra[_authRetryAttemptedKey] = true;
               request.headers['Authorization'] = 'Bearer $refreshed';
               final response = await dio.fetch<dynamic>(request);
               return handler.resolve(response);

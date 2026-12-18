@@ -22,6 +22,7 @@ begin
     'watched_episodes',
     'followed_shows',
     'collections',
+    'new_episodes_cache',
     'collection_items'
   ]
   loop
@@ -208,11 +209,32 @@ begin
     'user_watched',
     'watched_episodes',
     'followed_shows',
-    'collections'
+    'collections',
+    'new_episodes_cache'
   ]
   loop
     if to_regclass('public.' || lib) is null then
       continue;
+    end if;
+
+    -- The client treats new_episodes_cache as optional and this repository
+    -- does not define its schema. Enable owner policies only if its owner
+    -- column is actually present; RLS remains enabled and denies access if
+    -- the deployed table uses a different schema.
+    if lib = 'new_episodes_cache' and not exists (
+      select 1
+      from pg_attribute
+      where attrelid = to_regclass('public.new_episodes_cache')
+        and attname = 'user_id'
+        and attnum > 0
+        and not attisdropped
+    ) then
+      raise notice 'Skipping new_episodes_cache owner policies: public.user_id column not found.';
+      continue;
+    end if;
+
+    if lib = 'new_episodes_cache' then
+      execute 'drop policy if exists "Cache is viewable by all users" on public.new_episodes_cache';
     end if;
 
     execute format('drop policy if exists %I on public.%I', lib || '_select_own', lib);
@@ -240,3 +262,13 @@ begin
     );
   end loop;
 end $$;
+
+-- RLS does not govern TRUNCATE, REFERENCES, or TRIGGER privileges. These
+-- privileges are not needed by normal PostgREST application CRUD.
+revoke truncate, references, trigger
+  on all tables in schema public
+  from anon, authenticated;
+
+alter default privileges for role postgres in schema public
+  revoke truncate, references, trigger on tables
+  from anon, authenticated;

@@ -1,0 +1,7 @@
+project_id = "nvssyuxghwlubxklvgrn"
+
+[functions.register-device-token]
+verify_jwt = true
+
+[functions.followed-episode-notifications]
+verify_jwt = false

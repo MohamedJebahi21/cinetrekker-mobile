@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/accessibility/app_semantics.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/media_models.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/app_cached_image.dart';
@@ -42,18 +43,25 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
 
   void _toggleSelect(UserMediaItem item) {
     Haptics.selection();
+    final l10n = ref.read(appLocalizationsProvider);
     setState(() {
       final key = _itemKey(item);
       if (_selectedKeys.contains(key)) {
         _selectedKeys.remove(key);
         if (_selectedKeys.isEmpty) _isSelecting = false;
         AppSemantics.announce(
-          'Deselected ${item.displayTitle}. ${_selectedKeys.length} selected.',
+          l10n.translate('deselected_item_announce', {
+            'title': item.displayTitle,
+            'count': '${_selectedKeys.length}',
+          }),
         );
       } else {
         _selectedKeys.add(key);
         AppSemantics.announce(
-          'Selected ${item.displayTitle}. ${_selectedKeys.length} selected.',
+          l10n.translate('selected_item_announce', {
+            'title': item.displayTitle,
+            'count': '${_selectedKeys.length}',
+          }),
         );
       }
     });
@@ -61,20 +69,24 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
 
   void _enterSelectMode(UserMediaItem item) {
     Haptics.selection();
+    final l10n = ref.read(appLocalizationsProvider);
     setState(() {
       _isSelecting = true;
       _selectedKeys.add(_itemKey(item));
       AppSemantics.announce(
-        'Entered multi-select mode. Selected ${item.displayTitle}.',
+        l10n.translate('entered_multi_select_announce', {
+          'title': item.displayTitle,
+        }),
       );
     });
   }
 
   void _clearSelection() {
+    final l10n = ref.read(appLocalizationsProvider);
     setState(() {
       _isSelecting = false;
       _selectedKeys.clear();
-      AppSemantics.announce('Exited selection mode.');
+      AppSemantics.announce(l10n.translate('exited_selection_announce'));
     });
   }
 
@@ -92,6 +104,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(watchlistControllerProvider);
     final profileState = ref.watch(profileControllerProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
 
     final List<UserMediaItem> rawItems;
@@ -160,12 +173,12 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                 IconButton(
                   onPressed: () => _deleteSelected(filtered, state),
                   icon: const Icon(Icons.delete_outline_rounded),
-                  tooltip: 'Remove selected',
+                  tooltip: l10n.translate('remove_selected'),
                 ),
                 IconButton(
                   onPressed: () => _exportSelected(filtered),
                   icon: const Icon(Icons.share_outlined),
-                  tooltip: 'Export selected',
+                  tooltip: l10n.translate('export_selected'),
                 ),
                 PopupMenuButton<String>(
                   onSelected: (value) {
@@ -179,14 +192,14 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                       _clearSelection();
                     }
                   },
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'select_all',
-                      child: Text('Select all'),
+                      child: Text(l10n.translate('select_all')),
                     ),
                     PopupMenuItem(
                       value: 'deselect_all',
-                      child: Text('Deselect all'),
+                      child: Text(l10n.translate('deselect_all')),
                     ),
                   ],
                 ),
@@ -194,7 +207,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
             )
           : AppBar(
               title: Text(
-                'Library',
+                l10n.translate('library'),
                 style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
               ),
               actions: [
@@ -208,17 +221,19 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                         ? Icons.view_agenda_outlined
                         : Icons.grid_view_rounded,
                   ),
-                  tooltip: _isGridView ? 'List view' : 'Grid view',
+                  tooltip: _isGridView
+                      ? l10n.translate('list_view')
+                      : 'Grid view',
                 ),
                 IconButton(
                   onPressed: () => _openSurprisePicker(context, state),
                   icon: const Icon(Icons.casino_outlined),
-                  tooltip: 'Surprise Me',
+                  tooltip: l10n.translate('surprise_me'),
                 ),
                 IconButton(
                   onPressed: () => context.push('/tv-tracking'),
                   icon: const Icon(Icons.tv_outlined),
-                  tooltip: 'TV tracking',
+                  tooltip: l10n.translate('tv_tracking'),
                 ),
               ],
             ),
@@ -244,15 +259,15 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                 children: [0, 1, 2].map((idx) {
                   final isActive = _tabIndex == idx;
                   final label = idx == 0
-                      ? 'Watchlist'
+                      ? l10n.translate('watchlist')
                       : idx == 1
-                          ? 'Watched'
-                          : 'Favorites';
+                      ? l10n.translate('watched')
+                      : l10n.translate('favorites');
                   final icon = idx == 0
                       ? Icons.bookmark_rounded
                       : idx == 1
-                          ? Icons.check_circle_rounded
-                          : Icons.favorite_rounded;
+                      ? Icons.check_circle_rounded
+                      : Icons.favorite_rounded;
                   return Expanded(
                     child: BouncyPressable(
                       onTap: () {
@@ -278,7 +293,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                               color: isActive
                                   ? Colors.white
                                   : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.6,
+                                      alpha: 0.72,
                                     ),
                             ),
                             const SizedBox(width: 5),
@@ -308,19 +323,19 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
             Row(
               children: [
                 _FilterChip(
-                  label: 'All (${rawItems.length})',
+                  label: '${l10n.translate('all')} (${rawItems.length})',
                   isSelected: _mediaFilter == 'all',
                   onTap: () => setState(() => _mediaFilter = 'all'),
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: 'Movies',
+                  label: l10n.translate('movies'),
                   isSelected: _mediaFilter == 'movie',
                   onTap: () => setState(() => _mediaFilter = 'movie'),
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: 'TV Shows',
+                  label: l10n.translate('tv_shows'),
                   isSelected: _mediaFilter == 'tv',
                   onTap: () => setState(() => _mediaFilter = 'tv'),
                 ),
@@ -335,7 +350,9 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                     size: 20,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
-                  tooltip: _isGridView ? 'List view' : 'Grid view',
+                  tooltip: _isGridView
+                      ? l10n.translate('list_view')
+                      : 'Grid view',
                 ),
                 // Sort Menu
                 PopupMenuButton<String>(
@@ -344,25 +361,25 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                     size: 20,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
-                  tooltip: 'Sort by',
+                  tooltip: l10n.translate('sort_by'),
                   initialValue: _sortBy,
                   onSelected: (val) => setState(() => _sortBy = val),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'date_added',
-                      child: Text('Date Added'),
+                      child: Text(l10n.translate('date_added')),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'rating',
-                      child: Text('Rating (High to Low)'),
+                      child: Text(l10n.translate('rating_high_to_low')),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'release_date',
-                      child: Text('Release Date'),
+                      child: Text(l10n.translate('release_date')),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'title',
-                      child: Text('Title (A to Z)'),
+                      child: Text(l10n.translate('title_a_to_z')),
                     ),
                   ],
                 ),
@@ -391,20 +408,20 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                         _tabIndex == 0
                             ? Icons.bookmark_outline_rounded
                             : _tabIndex == 1
-                                ? Icons.check_circle_outline_rounded
-                                : Icons.favorite_border_rounded,
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.favorite_border_rounded,
                         size: 48,
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.35,
+                          alpha: 0.72,
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         _tabIndex == 0
-                            ? 'Your watchlist is empty.'
+                            ? l10n.translate('watchlist_empty')
                             : _tabIndex == 1
-                                ? 'No watched titles logged yet.'
-                                : 'No favorite titles saved yet.',
+                            ? l10n.translate('watched_empty')
+                            : l10n.translate('favorites_empty'),
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -414,13 +431,13 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _tabIndex == 2
-                            ? 'Tap the heart icon on any movie or series to save your favorites.'
-                            : 'Browse movies and series to add them here.',
+                            ? l10n.translate('tap_heart_favorites')
+                            : l10n.translate('browse_add_here'),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -428,7 +445,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                       FilledButton.icon(
                         onPressed: () => context.push('/discover'),
                         icon: const Icon(Icons.explore_rounded, size: 16),
-                        label: const Text('Discover Titles'),
+                        label: Text(l10n.translate('discover_titles')),
                       ),
                     ],
                   ),
@@ -489,23 +506,24 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         .where((item) => _selectedKeys.contains(_itemKey(item)))
         .toList();
     if (selectedItems.isEmpty) return;
+    final l10n = ref.read(appLocalizationsProvider);
 
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'Remove ${selectedItems.length} title${selectedItems.length == 1 ? '' : 's'}?',
+          l10n.translate('remove_selected_titles_question'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
-        content: const Text('This will remove them from the current list.'),
+        content: Text(l10n.translate('remove_selected_titles_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.translate('cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Remove'),
+            child: Text(l10n.translate('remove')),
           ),
         ],
       ),
@@ -527,9 +545,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         );
       }
     }
-    AppSemantics.announce(
-      'Removed ${selectedItems.length} title${selectedItems.length == 1 ? '' : 's'} from list.',
-    );
+    AppSemantics.announce(l10n.translate('removed_selected_titles_announce'));
     _clearSelection();
   }
 
@@ -540,8 +556,8 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
     if (selectedItems.isEmpty) return;
     Haptics.buttonTap();
 
+    final l10n = ref.read(appLocalizationsProvider);
     final theme = Theme.of(context);
-    final count = selectedItems.length;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -556,7 +572,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Export $count Title${count == 1 ? '' : 's'}',
+                l10n.translate('export_selected_titles'),
                 style: GoogleFonts.spaceGrotesk(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -565,10 +581,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Choose a format to copy your titles to clipboard:',
+                l10n.translate('choose_export_format'),
                 style: GoogleFonts.dmSans(
                   fontSize: 13,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
               ),
               const SizedBox(height: 16),
@@ -585,10 +601,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                   ),
                 ),
                 title: Text(
-                  'CSV (Spreadsheet)',
+                  l10n.translate('csv_spreadsheet'),
                   style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text('Comma-separated values with column headers'),
+                subtitle: Text(l10n.translate('csv_description')),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -597,11 +613,12 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                   final buf = StringBuffer();
                   buf.writeln('Title,Type,Year,Rating,TMDB ID');
                   for (final item in selectedItems) {
-                    final title = '"${item.displayTitle.replaceAll('"', '""')}"';
+                    final title =
+                        '"${item.displayTitle.replaceAll('"', '""')}"';
                     final type = item.mediaType == 'tv' ? 'TV Series' : 'Movie';
                     final year = item.year?.toString() ?? '';
-                    final rating =
-                        (item.rating ?? item.voteAverage ?? 0).toStringAsFixed(1);
+                    final rating = (item.rating ?? item.voteAverage ?? 0)
+                        .toStringAsFixed(1);
                     buf.writeln('$title,$type,$year,$rating,${item.mediaId}');
                   }
                   await Clipboard.setData(ClipboardData(text: buf.toString()));
@@ -609,7 +626,9 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Copied $count titles as CSV to clipboard'),
+                        content: Text(
+                          l10n.translate('copied_selected_titles_csv'),
+                        ),
                         behavior: SnackBarBehavior.floating,
                         duration: const Duration(seconds: 2),
                       ),
@@ -632,10 +651,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                   ),
                 ),
                 title: Text(
-                  'JSON Data',
+                  l10n.translate('json_data'),
                   style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text('Structured JSON array for backup and tools'),
+                subtitle: Text(l10n.translate('json_description')),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -653,14 +672,17 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                         },
                       )
                       .toList();
-                  final jsonString =
-                      const JsonEncoder.withIndent('  ').convert(jsonList);
+                  final jsonString = const JsonEncoder.withIndent(
+                    '  ',
+                  ).convert(jsonList);
                   await Clipboard.setData(ClipboardData(text: jsonString));
                   Haptics.success();
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Copied $count titles as JSON to clipboard'),
+                        content: Text(
+                          l10n.translate('copied_selected_titles_json'),
+                        ),
                         behavior: SnackBarBehavior.floating,
                         duration: const Duration(seconds: 2),
                       ),
@@ -678,6 +700,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
 
   void _openSurprisePicker(BuildContext context, WatchlistState state) {
     Haptics.buttonTap();
+    final l10n = ref.read(appLocalizationsProvider);
     final List<UserMediaItem> items;
     if (_tabIndex == 1) {
       items = state.watched;
@@ -700,17 +723,18 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
     }
     if (items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No titles in this list to choose from!'),
+        SnackBar(
+          content: Text(l10n.translate('no_titles_to_choose')),
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
     }
     showDialog<void>(
       context: context,
-      builder: (dialogCtx) => _SurpriseRouletteDialog(items: items),
+      builder: (dialogCtx) =>
+          _SurpriseRouletteDialog(items: items, localizations: l10n),
     );
   }
 }
@@ -944,7 +968,7 @@ class _GridMediaCard extends ConsumerWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -1072,7 +1096,7 @@ class _ListMediaCard extends ConsumerWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -1119,7 +1143,9 @@ class _ListMediaCard extends ConsumerWidget {
                         border: Border.all(
                           color: isSelected
                               ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                              : theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.4,
+                                ),
                           width: 2,
                         ),
                       ),
@@ -1154,7 +1180,9 @@ class _ListMediaCard extends ConsumerWidget {
                     icon: Icon(
                       Icons.delete_outline_rounded,
                       size: 20,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
               ],
@@ -1167,9 +1195,13 @@ class _ListMediaCard extends ConsumerWidget {
 }
 
 class _SurpriseRouletteDialog extends StatefulWidget {
-  const _SurpriseRouletteDialog({required this.items});
+  const _SurpriseRouletteDialog({
+    required this.items,
+    required this.localizations,
+  });
 
   final List<UserMediaItem> items;
+  final AppLocalizations localizations;
 
   @override
   State<_SurpriseRouletteDialog> createState() =>
@@ -1241,7 +1273,9 @@ class _SurpriseRouletteDialogState extends State<_SurpriseRouletteDialog> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _isSpinning ? 'Picking for You…' : 'Tonight\'s Pick! 🍿',
+                  widget.localizations.translate(
+                    _isSpinning ? 'roulette_picking' : 'roulette_pick_ready',
+                  ),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -1264,8 +1298,9 @@ class _SurpriseRouletteDialogState extends State<_SurpriseRouletteDialog> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (_isSpinning ? Colors.black : theme.colorScheme.primary)
-                        .withValues(alpha: _isSpinning ? 0.2 : 0.35),
+                    color:
+                        (_isSpinning ? Colors.black : theme.colorScheme.primary)
+                            .withValues(alpha: _isSpinning ? 0.2 : 0.35),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -1274,10 +1309,7 @@ class _SurpriseRouletteDialogState extends State<_SurpriseRouletteDialog> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: posterUrl != null
-                    ? AppCachedImage(
-                        imageUrl: posterUrl,
-                        fit: BoxFit.cover,
-                      )
+                    ? AppCachedImage(imageUrl: posterUrl, fit: BoxFit.cover)
                     : Container(
                         color: theme.colorScheme.surfaceContainerHighest,
                         child: const Icon(Icons.movie_outlined, size: 48),
@@ -1340,7 +1372,7 @@ class _SurpriseRouletteDialogState extends State<_SurpriseRouletteDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('Spin Again'),
+                      child: Text(widget.localizations.translate('spin_again')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1357,7 +1389,7 @@ class _SurpriseRouletteDialogState extends State<_SurpriseRouletteDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('View Title'),
+                      child: Text(widget.localizations.translate('view_title')),
                     ),
                   ),
                 ],

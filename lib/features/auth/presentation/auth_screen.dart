@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/errors/app_error_messages.dart';
+import '../../../core/localization/app_localizations.dart';
 
 enum AuthMode { signIn, signUp, reset, updatePassword }
 
@@ -47,7 +48,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     setState(() {
       _submitting = true;
       _error = null;
-      _feedback = 'Complete Google sign-in in your browser.';
+      _feedback = ref
+          .read(appLocalizationsProvider)
+          .translate('google_browser_feedback');
     });
     try {
       await ref.read(authControllerProvider.notifier).signInWithGoogle();
@@ -92,7 +95,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         final session = ref.read(authControllerProvider).valueOrNull;
         if (session == null) {
           setState(() {
-            _feedback = 'Check your inbox to confirm the account.';
+            _feedback = ref
+                .read(appLocalizationsProvider)
+                .translate('confirm_account_notice');
           });
         }
       } else if (_mode == AuthMode.reset) {
@@ -101,7 +106,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           redirectTo: 'cinetrekker://auth/reset',
         );
         setState(() {
-          _feedback = 'Password reset email sent.';
+          _feedback = ref
+              .read(appLocalizationsProvider)
+              .translate('reset_email_sent');
         });
       } else {
         await authController.updatePassword(password);
@@ -123,6 +130,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(appLocalizationsProvider);
     final isDark = theme.brightness == Brightness.dark;
     final authState = ref.watch(authControllerProvider);
     final busy = _submitting || authState.isLoading;
@@ -181,7 +189,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Track what you watch. Discover what is next.',
+                        l10n.translate('auth_tagline'),
                         style: GoogleFonts.dmSans(
                           fontSize: 15,
                           color: theme.colorScheme.onSurface.withValues(
@@ -240,11 +248,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         ].map((m) {
                                           final isActive = _mode == m;
                                           final label = switch (m) {
-                                            AuthMode.signIn => 'Sign in',
-                                            AuthMode.signUp => 'Register',
-                                            AuthMode.reset => 'Reset',
+                                            AuthMode.signIn => l10n.translate('sign_in'),
+                                            AuthMode.signUp => l10n.translate('register'),
+                                            AuthMode.reset => l10n.translate('reset'),
                                             AuthMode.updatePassword =>
-                                              'Update password',
+                                              l10n.translate('update_password'),
                                           };
                                           return Expanded(
                                             child: GestureDetector(
@@ -329,7 +337,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: theme.colorScheme.onSurface,
                                   ),
                                   decoration: InputDecoration(
-                                    labelText: 'Email',
+                                    labelText: l10n.translate('email'),
                                     labelStyle: GoogleFonts.dmSans(
                                       color: theme.colorScheme.onSurface
                                           .withValues(alpha: 0.55),
@@ -346,10 +354,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     }
                                     final email = value?.trim() ?? '';
                                     if (email.isEmpty) {
-                                      return 'Enter your email';
+                                      return l10n.translate('enter_your_email');
                                     }
                                     if (!email.contains('@')) {
-                                      return 'Enter a valid email';
+                                      return l10n.translate('valid_email');
                                     }
                                     return null;
                                   },
@@ -365,7 +373,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: theme.colorScheme.onSurface,
                                   ),
                                   decoration: InputDecoration(
-                                    labelText: 'Display name',
+                                    labelText: l10n.translate('display_name'),
                                     labelStyle: GoogleFonts.dmSans(
                                       color: theme.colorScheme.onSurface
                                           .withValues(alpha: 0.55),
@@ -389,7 +397,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: theme.colorScheme.onSurface,
                                   ),
                                   decoration: InputDecoration(
-                                    labelText: 'Password',
+                                    labelText: l10n.translate('password'),
                                     labelStyle: GoogleFonts.dmSans(
                                       color: theme.colorScheme.onSurface
                                           .withValues(alpha: 0.55),
@@ -418,7 +426,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       return null;
                                     }
                                     if ((value ?? '').length < 6) {
-                                      return 'Use at least 6 characters';
+                                      return l10n.translate('password_min_6');
                                     }
                                     return null;
                                   },
@@ -433,7 +441,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     onPressed: () =>
                                         setState(() => _mode = AuthMode.reset),
                                     child: Text(
-                                      'Forgot password?',
+                                      l10n.translate('forgot_password'),
                                       style: GoogleFonts.dmSans(
                                         fontSize: 13,
                                         color: theme.colorScheme.primary,
@@ -515,11 +523,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       )
                                     : Text(
                                         switch (_mode) {
-                                          AuthMode.signIn => 'Sign in',
-                                          AuthMode.signUp => 'Create account',
-                                          AuthMode.reset => 'Send reset email',
+                                          AuthMode.signIn => l10n.translate('sign_in'),
+                                          AuthMode.signUp => l10n.translate('create_account'),
+                                          AuthMode.reset => l10n.translate('send_reset_email'),
                                           AuthMode.updatePassword =>
-                                            'Update password',
+                                            l10n.translate('update_password'),
                                         },
                                         style: GoogleFonts.dmSans(
                                           fontWeight: FontWeight.w600,
@@ -537,7 +545,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     size: 18,
                                   ),
                                   label: Text(
-                                    'Continue with Google',
+                                    l10n.translate('continue_google'),
                                     style: GoogleFonts.dmSans(
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -554,17 +562,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const SizedBox(height: 16),
                               Text(
                                 switch (_mode) {
-                                  AuthMode.reset =>
-                                    'We will send a password reset link to your email address.',
-                                  AuthMode.updatePassword =>
-                                    'Choose a new password for your CineTrekker account.',
-                                  _ =>
-                                    'Accounts are shared with the web app through the same backend.',
+                                  AuthMode.reset => l10n.translate('reset_email_help'),
+                                  AuthMode.updatePassword => l10n.translate('choose_new_password_help'),
+                                  _ => l10n.translate('accounts_shared_help'),
                                 },
                                 style: GoogleFonts.dmSans(
                                   fontSize: 12,
                                   color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.50,
+                                    alpha: 0.72,
                                   ),
                                 ),
                                 textAlign: TextAlign.center,
@@ -586,7 +591,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 alignment: Alignment.topLeft,
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
-                  tooltip: 'Back',
+                  tooltip: l10n.translate('back'),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ),

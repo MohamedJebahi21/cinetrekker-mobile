@@ -1,35 +1,21 @@
 class Environment {
-  static const String defaultSupabaseUrl =
-      'https://nvssyuxghwlubxklvgrn.supabase.co';
-  static const String defaultSupabaseAnonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52c3N5dXhnaHdsdWJ4a2x2Z3JuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA1NjI1NDgsImV4cCI6MjA4NjEzODU0OH0.O2kkd5tu-u-pKq9vVkTT7-4SnZ-kA1YBagdski-U8nQ';
-  static const String defaultApiBaseUrl = 'https://cinetrekker.vercel.app';
+  static String get supabaseUrl =>
+      const String.fromEnvironment('CINETREKKER_SUPABASE_URL');
 
-  static String get supabaseUrl => const String.fromEnvironment(
-    'CINETREKKER_SUPABASE_URL',
-    defaultValue: defaultSupabaseUrl,
-  );
+  static String get supabaseAnonKey =>
+      const String.fromEnvironment('CINETREKKER_SUPABASE_ANON_KEY');
 
-  static String get supabaseAnonKey => const String.fromEnvironment(
-    'CINETREKKER_SUPABASE_ANON_KEY',
-    defaultValue: defaultSupabaseAnonKey,
-  );
-
-  static String get apiBaseUrl => const String.fromEnvironment(
-    'CINETREKKER_API_BASE_URL',
-    defaultValue: defaultApiBaseUrl,
-  );
+  static String get apiBaseUrl =>
+      const String.fromEnvironment('CINETREKKER_API_BASE_URL');
 
   /// Optional Sentry DSN. When empty, crashes are only logged locally.
-  static String get sentryDsn => const String.fromEnvironment(
-    'CINETREKKER_SENTRY_DSN',
-    defaultValue: '',
-  );
+  static String get sentryDsn =>
+      const String.fromEnvironment('CINETREKKER_SENTRY_DSN', defaultValue: '');
 
   static bool get hasSentryConfig => sentryDsn.trim().isNotEmpty;
 
   static bool get hasSupabaseConfig =>
-      _isConfiguredUrl(supabaseUrl) && supabaseAnonKey.trim().isNotEmpty;
+      _isConfiguredUrl(supabaseUrl) && _isConfiguredKey(supabaseAnonKey);
 
   static bool get hasApiConfig => _isConfiguredUrl(apiBaseUrl);
 
@@ -40,7 +26,7 @@ class Environment {
     if (!_isConfiguredUrl(supabaseUrl)) {
       keys.add('CINETREKKER_SUPABASE_URL');
     }
-    if (supabaseAnonKey.trim().isEmpty) {
+    if (!_isConfiguredKey(supabaseAnonKey)) {
       keys.add('CINETREKKER_SUPABASE_ANON_KEY');
     }
     if (!_isConfiguredUrl(apiBaseUrl)) {
@@ -59,6 +45,22 @@ class Environment {
       return false;
     }
 
-    return uri.host.toLowerCase() != 'example.com';
+    final host = uri.host.toLowerCase();
+    return host != 'example.com' &&
+        host != 'localhost' &&
+        !host.endsWith('.invalid') &&
+        !host.endsWith('.example');
+  }
+
+  static bool _isConfiguredKey(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return !const <String>[
+      'replace-me',
+      'replace_me',
+      'your-anon-key',
+      'ci-only-not-a-credential',
+      'placeholder',
+    ].contains(normalized);
   }
 }

@@ -7,21 +7,24 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory testDir;
+  late Directory testDirectory;
   final queue = OfflineMutationQueue.instance;
+  final cache = LocalCacheManager.instance;
 
   setUp(() async {
-    testDir = await Directory.systemTemp.createTemp('cinetrekker_queue_test_');
-    LocalCacheManager.instance.setDocumentsDirForTesting(testDir);
-    LocalCacheManager.instance.clearMemory();
-    await queue.clearQueue();
+    testDirectory = await Directory.systemTemp.createTemp(
+      'cinetrekker_offline_queue_test_',
+    );
+    cache.clearMemory();
+    cache.setDocumentsDirForTesting(testDirectory);
+    await queue.clear();
   });
 
   tearDown(() async {
-    await queue.clearQueue();
-    LocalCacheManager.instance.clearMemory();
-    if (await testDir.exists()) {
-      await testDir.delete(recursive: true);
+    await queue.clear();
+    cache.clearMemory();
+    if (await testDirectory.exists()) {
+      await testDirectory.delete(recursive: true);
     }
   });
 
@@ -89,6 +92,70 @@ void main() {
       final userBQueue = await queue.getQueueForUser('user_b');
       expect(userBQueue.length, 1);
       expect(userBQueue.first.type, OfflineMutationType.followShow);
+    });
+
+    test('clears only the deleted user mutations', () async {
+      await queue.enqueue(
+        OfflineMutationType.addToWatchlist,
+        const <String, dynamic>{'media_id': 10},
+        userId: 'user-1',
+      );
+      await queue.enqueue(
+        OfflineMutationType.followShow,
+        const <String, dynamic>{'show_id': 20},
+        userId: 'user-2',
+      );
+      await queue.enqueue(
+        OfflineMutationType.addToWatched,
+        const <String, dynamic>{'media_id': 30},
+      );
+
+      await queue.clearQueueForUser('user-1');
+
+      final remaining = await queue.getQueue();
+      expect(
+        remaining.map((mutation) => mutation.userId).toList(),
+        <String?>['user-2', null],
+      );
+    });
+
+    test('clears guest mutations without affecting signed-in queues', () async {
+      await queue.enqueue(
+        OfflineMutationType.addToWatchlist,
+        const <String, dynamic>{'media_id': 10},
+        userId: 'user-1',
+      );
+      await queue.enqueue(
+        OfflineMutationType.addToWatched,
+        const <String, dynamic>{'media_id': 30},
+      );
+
+      await queue.clearQueueForUser(null);
+
+      final remaining = await queue.getQueue();
+      expect(
+        remaining.map((mutation) => mutation.userId).toList(),
+        <String?>['user-1'],
+      );
+    });
+
+    test('propagates disk errors when clearing a user queue', () async {
+      await queue.enqueue(
+        OfflineMutationType.addToWatchlist,
+        const <String, dynamic>{'media_id': 10},
+        userId: 'user-1',
+      );
+
+      final queueFile = File(
+        '${testDirectory.path}/cinetrekker_v2_offline_mutation_queue.json',
+      );
+      await queueFile.delete();
+      await Directory(queueFile.path).create();
+
+      await expectLater(
+        queue.clearQueueForUser('user-1'),
+        throwsA(isA<FileSystemException>()),
+      );
     });
   });
 }

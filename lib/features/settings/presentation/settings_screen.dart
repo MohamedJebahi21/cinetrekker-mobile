@@ -12,6 +12,7 @@ import '../../../core/accessibility/text_scale_controller.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/content_safety/content_safety_controller.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/motion/haptic_service.dart';
 import '../../../core/reminders/episode_reminder_controller.dart';
 import '../../../core/theme/theme_controller.dart';
@@ -174,6 +175,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showExportDataDialog() async {
     setState(() => _isExportingData = true);
+    final l10n = ref.read(appLocalizationsProvider);
     try {
       final themeStyle = ref.read(themeControllerProvider);
       final textScaleStyle = ref.read(textScaleControllerProvider);
@@ -217,7 +219,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Export & Backup Library',
+                  l10n.translate('settings_export_dialog_title'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -225,7 +227,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Save a copy of your CineTrekker data or move it to another service.',
+                  l10n.translate('settings_export_dialog_intro'),
                   style: GoogleFonts.dmSans(
                     fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -235,9 +237,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _exportOptionCard(
                   theme: theme,
                   icon: Icons.data_object_rounded,
-                  title: 'JSON full backup',
-                  description:
-                      'A readable snapshot of your profile, library, TV progress, collections and settings.',
+                  title: l10n.translate('settings_export_json_backup'),
+                  description: l10n.translate(
+                    'settings_export_json_description',
+                  ),
                   action: FilledButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetCtx);
@@ -245,18 +248,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         await exportService.exportAndShareJson(
                           payload: payload,
                         );
-                      } catch (error) {
+                      } catch (_) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('JSON export failed: $error'),
+                              content: Text(
+                                l10n.translate('settings_json_share_failed'),
+                              ),
                             ),
                           );
                         }
                       }
                     },
                     icon: const Icon(Icons.share_rounded, size: 16),
-                    label: const Text('Share or save'),
+                    label: Text(l10n.translate('settings_share_or_save')),
                   ),
                   trailing: TextButton.icon(
                     onPressed: () async {
@@ -266,23 +271,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('JSON copied to clipboard.'),
+                          SnackBar(
+                            content: Text(
+                              l10n.translate('settings_json_copied'),
+                            ),
                           ),
                         );
                       }
                     },
                     icon: const Icon(Icons.copy_rounded, size: 16),
-                    label: const Text('Copy'),
+                    label: Text(l10n.translate('settings_copy')),
                   ),
                 ),
                 const SizedBox(height: 12),
                 _exportOptionCard(
                   theme: theme,
                   icon: Icons.table_chart_rounded,
-                  title: 'CSV library export',
-                  description:
-                      'Separate watched and watchlist CSV files. Includes ${watched.length} watched and ${watchlist.length} watchlist entries.',
+                  title: l10n.translate('settings_export_csv_title'),
+                  description: l10n
+                      .translate('settings_export_csv_description', {
+                        'watched': '${watched.length}',
+                        'watchlist': '${watchlist.length}',
+                      }),
                   action: FilledButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetCtx);
@@ -291,18 +301,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           watched: watched,
                           watchlist: watchlist,
                         );
-                      } catch (error) {
+                      } catch (_) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('CSV export failed: $error'),
+                              content: Text(
+                                l10n.translate('settings_csv_export_failed'),
+                              ),
                             ),
                           );
                         }
                       }
                     },
                     icon: const Icon(Icons.ios_share_rounded, size: 16),
-                    label: const Text('Export CSV'),
+                    label: Text(l10n.translate('settings_export_csv_button')),
                   ),
                 ),
               ],
@@ -310,10 +322,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       );
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not generate export: $error')),
+          SnackBar(content: Text(l10n.translate('settings_export_failed'))),
         );
       }
     } finally {
@@ -377,6 +389,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final session = ref.read(authControllerProvider).valueOrNull;
     final isGuest = session == null;
     final theme = Theme.of(context);
+    final l10n = ref.read(appLocalizationsProvider);
     var confirmationInput = '';
     final confirmed = await showDialog<bool>(
       context: context,
@@ -389,7 +402,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             title: Text(
-              isGuest ? 'Clear local data?' : 'Delete account data?',
+              l10n.translate(
+                isGuest
+                    ? 'clear_local_data_question'
+                    : 'delete_account_data_question',
+              ),
               style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
             ),
             content: SingleChildScrollView(
@@ -399,18 +416,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   Text(
                     isGuest
-                        ? 'This clears locally stored library data and preferences on this device.'
-                        : 'This permanently deletes your CineTrekker profile and associated library/social records, then signs you out. This does not delete your Supabase sign-in identity.',
+                        ? l10n.translate('clear_local_data_summary')
+                        : l10n.translate('delete_account_data_summary'),
                     style: GoogleFonts.dmSans(fontSize: 13),
                   ),
                   if (!isGuest) ...[
                     const SizedBox(height: 12),
-                    _deletionBullet('Profile and personal library data'),
-                    _deletionBullet('Collections and TV tracking records'),
-                    _deletionBullet('Comments, likes and social relationships'),
+                    _deletionBullet(l10n.translate('delete_profile_library')),
+                    _deletionBullet(
+                      l10n.translate('delete_collections_tracking'),
+                    ),
+                    _deletionBullet(l10n.translate('delete_comments_social')),
                     const SizedBox(height: 16),
                     Text(
-                      'Type DELETE to confirm:',
+                      l10n.translate('type_delete_to_confirm'),
                       style: GoogleFonts.dmSans(
                         fontWeight: FontWeight.w700,
                         color: theme.colorScheme.error,
@@ -421,7 +440,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       autofocus: true,
                       decoration: const InputDecoration(
                         hintText: 'DELETE',
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                       ),
                       onChanged: (value) =>
                           setDialogState(() => confirmationInput = value),
@@ -434,7 +453,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       mode: LaunchMode.externalApplication,
                     ),
                     child: Text(
-                      'For help deleting your sign-in account, see the privacy policy and contact options.',
+                      l10n.translate('delete_identity_help'),
                       style: GoogleFonts.dmSans(
                         fontSize: 12,
                         color: theme.colorScheme.primary,
@@ -448,7 +467,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx, false),
-                child: const Text('Cancel'),
+                child: Text(l10n.translate('cancel')),
               ),
               FilledButton(
                 onPressed: canDelete
@@ -457,7 +476,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: theme.colorScheme.error,
                 ),
-                child: Text(isGuest ? 'Clear device' : 'Delete app data'),
+                child: Text(
+                  isGuest
+                      ? l10n.translate('clear_device_data')
+                      : l10n.translate('delete_app_data'),
+                ),
               ),
             ],
           );
@@ -487,9 +510,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref
           .read(contentSafetyControllerProvider.notifier)
           .clearPreferences();
-      try {
-        await LocalNotificationService.instance.cancelAllReminders();
-      } catch (_) {}
+      await LocalNotificationService.instance.cancelAllReminders();
       if (session != null) {
         final profileRepo = ref.read(profileRepositoryProvider);
         await Future.wait<void>([
@@ -500,24 +521,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ]);
         await ref.read(authControllerProvider.notifier).signOut();
       }
+      await DataExportService.clearTemporaryExports();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            session == null
-                ? 'Local device data cleared.'
-                : 'Your CineTrekker app data was deleted. Sign-in account remains active.',
+            ref
+                .read(appLocalizationsProvider)
+                .translate(
+                  session == null
+                      ? 'local_data_cleared_notice'
+                      : 'app_data_deleted_notice',
+                ),
           ),
         ),
       );
       if (session != null) {
         context.go('/auth');
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Deletion failed: $error')));
+        final l10n = ref.read(appLocalizationsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.translate('data_deletion_incomplete'))),
+        );
       }
     } finally {
       if (mounted) setState(() => _isDeletingData = false);
@@ -539,11 +566,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  String? _localizedReminderResultMessage(
+    ReminderScheduleResult result,
+    AppLocalizations localizations,
+  ) {
+    if (!result.initialized) {
+      return localizations.translate('reminder_prepare_failed');
+    }
+    if (!result.notificationsEnabled) {
+      return localizations.translate('reminder_notifications_disabled');
+    }
+    if (result.failedCount > 0) {
+      return localizations.translate('reminder_schedule_partial');
+    }
+    if (result.usesInexactAndroidScheduling) {
+      return localizations.translate('reminder_inexact_android');
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = ref.watch(appLocalizationsProvider);
     final themeStyle = ref.watch(themeControllerProvider);
     final textScaleStyle = ref.watch(textScaleControllerProvider);
     final fontSizeScale = ref.watch(fontSizeScaleControllerProvider);
@@ -562,6 +609,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final profileState = ref.watch(profileControllerProvider);
     final profileNotifier = ref.read(profileControllerProvider.notifier);
     final reminderState = ref.watch(episodeReminderControllerProvider);
+    final reminderScheduleResult = reminderState.schedulingResult;
+    final reminderWarning = reminderScheduleResult == null
+        ? null
+        : _localizedReminderResultMessage(reminderScheduleResult, l10n);
+    final String reminderScheduleStatus;
+    if (!reminderState.preferences.enabled) {
+      reminderScheduleStatus = l10n.translate('episode_reminders_off');
+    } else if (reminderScheduleResult == null) {
+      reminderScheduleStatus = l10n.translate(
+        'checking_notifications_episodes',
+      );
+    } else if (!reminderScheduleResult.notificationsEnabled) {
+      reminderScheduleStatus =
+          reminderWarning ?? l10n.translate('notifications_unavailable');
+    } else if (reminderState.reminders.isEmpty) {
+      reminderScheduleStatus = l10n.translate('no_upcoming_air_dates');
+    } else {
+      final scheduledCount = l10n.translate('upcoming_alerts_count', {
+        'scheduled': '${reminderScheduleResult.scheduledCount}',
+        'requested': '${reminderScheduleResult.requestedCount}',
+      });
+      reminderScheduleStatus = reminderWarning == null
+          ? scheduledCount
+          : '$scheduledCount $reminderWarning';
+    }
+    final reminderLeadTiming = switch (reminderState.preferences.leadDays) {
+      1 => l10n.translate('reminder_one_day_before'),
+      2 => l10n.translate('reminder_two_days_before'),
+      _ => l10n.translate('reminder_on_day'),
+    };
     final updateState = ref.watch(appUpdateControllerProvider);
     final updateNotifier = ref.read(appUpdateControllerProvider.notifier);
     _syncFromProfile(profileState.profile);
@@ -570,7 +647,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Settings',
+          l10n.translate('settings'),
           style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
         ),
       ),
@@ -579,7 +656,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           // Section: Theme
           Text(
-            'Theme',
+            l10n.translate('theme'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -649,7 +726,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 color: isActive
                                     ? theme.colorScheme.onSurface
                                     : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.55,
+                                        alpha: 0.72,
                                       ),
                               ),
                             ),
@@ -664,7 +741,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // Section: Language
           Text(
-            'Language',
+            l10n.translate('language'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -680,9 +757,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               fontSize: 14,
             ),
             decoration: InputDecoration(
-              labelText: 'App language',
+              labelText: l10n.translate('app_language'),
               labelStyle: GoogleFonts.dmSans(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
             items:
@@ -713,10 +790,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Arabic switches the app into right-to-left layout.',
+            l10n.translate('settings_rtl_note'),
             style: GoogleFonts.dmSans(
               fontSize: 12,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: 24),
@@ -725,7 +802,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Semantics(
             header: true,
             child: Text(
-              'Accessibility',
+              l10n.translate('accessibility'),
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -803,7 +880,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   color: isActive
                                       ? theme.colorScheme.onSurface
                                       : theme.colorScheme.onSurface.withValues(
-                                          alpha: 0.55,
+                                          alpha: 0.72,
                                         ),
                                 ),
                               ),
@@ -836,7 +913,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Font Size Scaling',
+                          l10n.translate('text_scaling'),
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
@@ -880,7 +957,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(4),
                               child: Text(
-                                'Reset',
+                                l10n.translate('reset'),
                                 style: GoogleFonts.dmSans(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -896,12 +973,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 8),
                 Semantics(
-                  label: 'Font size scale slider',
-                  value: '${(fontSizeScale * 100).round()} percent',
+                  label: l10n.translate('text_scaling'),
+                  value: '${(fontSizeScale * 100).round()}%',
                   increasedValue:
-                      '${((fontSizeScale + 0.05).clamp(0.85, 1.30) * 100).round()} percent',
+                      '${((fontSizeScale + 0.05).clamp(0.85, 1.30) * 100).round()}%',
                   decreasedValue:
-                      '${((fontSizeScale - 0.05).clamp(0.85, 1.30) * 100).round()} percent',
+                      '${((fontSizeScale - 0.05).clamp(0.85, 1.30) * 100).round()}%',
                   child: Slider(
                     value: fontSizeScale.clamp(0.85, 1.30),
                     min: 0.85,
@@ -923,16 +1000,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '0.85× Compact',
+                        "0.85× ${l10n.translate('settings_compact')}",
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.50,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
                       Text(
-                        '1.00× Normal',
+                        "1.00× ${l10n.translate('settings_normal')}",
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           fontWeight: (fontSizeScale - 1.0).abs() < 0.02
@@ -941,16 +1018,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           color: (fontSizeScale - 1.0).abs() < 0.02
                               ? theme.colorScheme.primary
                               : theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.50,
+                                  alpha: 0.72,
                                 ),
                         ),
                       ),
                       Text(
-                        '1.30× Large',
+                        "1.30× ${l10n.translate('a11y_large')}",
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.50,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -996,7 +1073,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                'LIVE PREVIEW',
+                                l10n.translate('settings_live_preview'),
                                 style: GoogleFonts.dmSans(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
@@ -1022,7 +1099,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.',
+                          l10n.translate('settings_font_preview_description'),
                           style: GoogleFonts.dmSans(
                             fontSize: 12,
                             height: 1.35,
@@ -1044,7 +1121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // Section: Account
           Text(
-            'Account',
+            l10n.translate('settings_account_heading'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -1076,7 +1153,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        session?.user.displayName ?? 'Not signed in',
+                        session?.user.displayName ??
+                            l10n.translate('settings_not_signed_in'),
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -1085,11 +1163,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        session?.user.email ?? 'No active session',
+                        session?.user.email ??
+                            l10n.translate('settings_no_active_session'),
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.50,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
@@ -1111,7 +1190,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     )
                   : const Icon(Icons.logout_rounded, size: 18),
               label: Text(
-                'Sign out',
+                l10n.translate('sign_out'),
                 style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
               ),
               style: FilledButton.styleFrom(
@@ -1128,7 +1207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onPressed: () => context.push('/auth'),
               icon: const Icon(Icons.login_rounded, size: 18),
               label: Text(
-                'Sign in to CineTrekker',
+                l10n.translate('settings_sign_in'),
                 style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
               ),
               style: FilledButton.styleFrom(
@@ -1142,7 +1221,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           Text(
-            'Episode reminders',
+            l10n.translate('episode_reminders_heading'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -1158,23 +1237,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  value: reminderState.preferences.enabled,
+                  value:
+                      reminderState.preferences.enabled &&
+                      (reminderState.schedulingResult == null ||
+                          (reminderState
+                                  .schedulingResult!
+                                  .notificationsEnabled &&
+                              reminderState.schedulingResult!.failedCount ==
+                                  0)),
                   onChanged: (value) async {
-                    if (value) {
-                      await ref
-                          .read(episodeReminderControllerProvider.notifier)
-                          .requestNotificationPermissions();
-                    }
-                    await ref
+                    final result = await ref
                         .read(episodeReminderControllerProvider.notifier)
                         .toggleGlobal(value);
+                    if (value && context.mounted) {
+                      final message =
+                          _localizedReminderResultMessage(result, l10n) ??
+                          l10n.translate('reminders_scheduled_count', {
+                            'count': '${result.scheduledCount}',
+                          });
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(message)));
+                    }
                   },
                   title: Text(
-                    'Episode release reminders',
+                    l10n.translate('episode_release_reminders'),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'Schedules local notifications for upcoming tracked TV episodes.',
+                    l10n.translate('episode_reminders_description'),
                     style: GoogleFonts.dmSans(fontSize: 12),
                   ),
                 ),
@@ -1183,22 +1274,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      'Lead timing',
+                      l10n.translate('lead_timing'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      'Notify ${reminderState.preferences.leadDaysLabel}',
+                      l10n.translate('notify_timing', {
+                        'timing': reminderLeadTiming,
+                      }),
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
                     trailing: DropdownButton<int>(
                       value: reminderState.preferences.leadDays,
                       underline: const SizedBox.shrink(),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('On day')),
-                        DropdownMenuItem(value: 1, child: Text('1 day before')),
+                      items: [
+                        DropdownMenuItem(
+                          value: 0,
+                          child: Text(l10n.translate('reminder_on_day')),
+                        ),
+                        DropdownMenuItem(
+                          value: 1,
+                          child: Text(
+                            l10n.translate('reminder_one_day_before'),
+                          ),
+                        ),
                         DropdownMenuItem(
                           value: 2,
-                          child: Text('2 days before'),
+                          child: Text(
+                            l10n.translate('reminder_two_days_before'),
+                          ),
                         ),
                       ],
                       onChanged: (value) {
@@ -1213,11 +1316,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      'Alert hour',
+                      l10n.translate('alert_hour'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      'Scheduled at ${reminderState.preferences.reminderHour.toString().padLeft(2, '0')}:00',
+                      l10n.translate('scheduled_at', {
+                        'time':
+                            '${reminderState.preferences.reminderHour.toString().padLeft(2, '0')}:00',
+                      }),
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
                     trailing: DropdownButton<int>(
@@ -1246,24 +1352,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .read(episodeReminderControllerProvider.notifier)
                         .toggleQuietHours(value),
                     title: Text(
-                      'Quiet hours (10 PM - 8 AM)',
+                      l10n.translate('quiet_hours_label'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      'Delays alerts during late night hours until 8:00 AM.',
+                      l10n.translate('quiet_hours_description'),
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      'Upcoming scheduled alerts',
+                      l10n.translate('upcoming_scheduled_alerts'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      reminderState.reminders.isEmpty
-                          ? 'No upcoming air dates available for tracked shows.'
-                          : '${reminderState.activeCount} scheduled alert${reminderState.activeCount == 1 ? '' : 's'}',
+                      reminderScheduleStatus,
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
                     trailing: Icon(
@@ -1274,25 +1378,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      'Test notification',
+                      l10n.translate('test_notification_title'),
                       style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      'Verify sound and notification banner on this device',
+                      l10n.translate('test_notification_description'),
                       style: GoogleFonts.dmSans(fontSize: 12),
                     ),
                     trailing: OutlinedButton.icon(
                       icon: const Icon(Icons.send_rounded, size: 16),
-                      label: const Text('Test'),
+                      label: Text(l10n.translate('test_notification')),
                       onPressed: () async {
-                        await ref
+                        final sent = await ref
                             .read(episodeReminderControllerProvider.notifier)
                             .sendTestNotification();
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Test notification sent to your notification tray.',
+                                sent
+                                    ? l10n.translate('test_notification_sent')
+                                    : l10n.translate(
+                                        'test_notification_failed',
+                                      ),
                               ),
                             ),
                           );
@@ -1308,7 +1416,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // Section: App & updates
           Text(
-            'App & updates',
+            l10n.translate('settings_app_updates_heading'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -1353,7 +1461,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             style: GoogleFonts.dmSans(
                               fontSize: 12.5,
                               color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
+                                alpha: 0.72,
                               ),
                             ),
                           ),
@@ -1378,7 +1486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                         child: Text(
-                          'Update Available',
+                          l10n.translate('update_available_badge'),
                           style: GoogleFonts.dmSans(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -1392,7 +1500,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                 if (defaultTargetPlatform == TargetPlatform.iOS)
                   Text(
-                    'App updates are delivered through the App Store or TestFlight.',
+                    l10n.translate('settings_update_ios_note'),
                     style: GoogleFonts.dmSans(
                       fontSize: 13,
                       color: theme.colorScheme.onSurface.withValues(
@@ -1414,7 +1522,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Checking for newer versions...',
+                          l10n.translate('update_checking'),
                           style: GoogleFonts.dmSans(
                             fontSize: 13,
                             color: theme.colorScheme.onSurface.withValues(
@@ -1451,7 +1559,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Version v${updateState.updateInfo?.latestVersion} is available!',
+                                l10n.translate(
+                                  'settings_update_version_available',
+                                  {
+                                    'version':
+                                        updateState.updateInfo?.latestVersion ??
+                                        l10n.translate('update_new_version'),
+                                  },
+                                ),
                                 style: GoogleFonts.spaceGrotesk(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
@@ -1462,7 +1577,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'A new update with fixes and improvements is available for download.',
+                            l10n.translate('settings_update_available_body'),
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface.withValues(
@@ -1484,7 +1599,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            "You're on the latest release of CineTrekker.",
+                            l10n.translate('settings_update_current'),
                             style: GoogleFonts.dmSans(
                               fontSize: 13,
                               color: Colors.green.shade700,
@@ -1504,7 +1619,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Could not check for updates. Tap to retry.',
+                            l10n.translate('settings_update_error'),
                             style: GoogleFonts.dmSans(
                               fontSize: 13,
                               color: theme.colorScheme.error,
@@ -1515,7 +1630,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ] else ...[
                     Text(
-                      'Check GitHub releases for updates and new feature drops.',
+                      l10n.translate('settings_update_idle'),
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         color: theme.colorScheme.onSurface.withValues(
@@ -1543,7 +1658,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               }
                             },
                             icon: const Icon(Icons.download_rounded, size: 18),
-                            label: const Text('Update Now'),
+                            label: Text(l10n.translate('settings_update_now')),
                             style: FilledButton.styleFrom(
                               backgroundColor: theme.colorScheme.primary,
                               foregroundColor: Colors.white,
@@ -1561,7 +1676,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text('Details'),
+                          child: Text(
+                            l10n.translate('settings_update_details'),
+                          ),
                         ),
                       ] else ...[
                         Expanded(
@@ -1580,7 +1697,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            "You're on the latest version (${AppConstants.versionDisplay}).",
+                                            l10n.translate(
+                                              'update_up_to_date_body',
+                                              {
+                                                'version':
+                                                    AppConstants.fullVersion,
+                                              },
+                                            ),
                                             style: GoogleFonts.dmSans(),
                                           ),
                                         ),
@@ -1598,8 +1721,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 : const Icon(Icons.refresh_rounded, size: 18),
                             label: Text(
                               updateState.isChecking
-                                  ? 'Checking...'
-                                  : 'Check for updates',
+                                  ? l10n.translate('update_checking')
+                                  : l10n.translate('settings_check_updates'),
                               style: GoogleFonts.dmSans(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1622,7 +1745,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // Section: Data & Privacy
           Text(
-            'Data & privacy',
+            l10n.translate('settings_data_privacy_heading'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -1638,7 +1761,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Export your profile, lists, watch history, collections, and settings as JSON.',
+                  l10n.translate('settings_export_description'),
                   style: GoogleFonts.dmSans(
                     fontSize: 13,
                     height: 1.5,
@@ -1658,7 +1781,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         )
                       : const Icon(Icons.download_rounded, size: 18),
                   label: Text(
-                    _isExportingData ? 'Preparing export...' : 'Export data',
+                    _isExportingData
+                        ? l10n.translate('settings_export_preparing')
+                        : l10n.translate('export_data'),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -1678,25 +1803,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     TextButton(
                       onPressed: () => context.push('/privacy'),
                       child: Text(
-                        'Privacy policy',
+                        l10n.translate('settings_privacy_policy'),
                         style: GoogleFonts.dmSans(),
                       ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/feedback'),
-                      child: Text('Feedback', style: GoogleFonts.dmSans()),
+                      child: Text(
+                        l10n.translate('feedback_title'),
+                        style: GoogleFonts.dmSans(),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/terms'),
-                      child: Text('Terms of use', style: GoogleFonts.dmSans()),
+                      child: Text(
+                        l10n.translate('settings_terms_link'),
+                        style: GoogleFonts.dmSans(),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/about'),
-                      child: Text('About', style: GoogleFonts.dmSans()),
+                      child: Text(
+                        l10n.translate('about_title'),
+                        style: GoogleFonts.dmSans(),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/cookies'),
-                      child: Text('Cookie policy', style: GoogleFonts.dmSans()),
+                      child: Text(
+                        l10n.translate('settings_cookie_policy'),
+                        style: GoogleFonts.dmSans(),
+                      ),
                     ),
                   ],
                 ),
@@ -1728,14 +1865,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       : const Icon(Icons.delete_outline_rounded, size: 18),
                   label: Text(
                     ref.watch(authControllerProvider).valueOrNull == null
-                        ? 'Clear this device'
-                        : 'Delete account data',
+                        ? l10n.translate('settings_clear_device')
+                        : l10n.translate('settings_delete_account'),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Deleting app data signs you out but does not remove your sign-in identity. Use the privacy-policy contact path to request sign-in identity deletion.',
+                  l10n.translate('settings_deletion_identity_note'),
                   style: GoogleFonts.dmSans(
                     fontSize: 11,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1748,7 +1885,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // Section: Privacy & Safety
           Text(
-            'Privacy & safety',
+            l10n.translate('settings_privacy_safety_heading'),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -1773,20 +1910,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         fontSize: 14,
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Maturity rating',
+                        labelText: l10n.translate('maturity_rating'),
                         labelStyle: GoogleFonts.dmSans(
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
+                            alpha: 0.72,
                           ),
                         ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'none', child: Text('None')),
-                        DropdownMenuItem(value: 'g', child: Text('G')),
-                        DropdownMenuItem(value: 'pg', child: Text('PG')),
-                        DropdownMenuItem(value: 'pg13', child: Text('PG-13')),
-                        DropdownMenuItem(value: 'r', child: Text('R')),
-                        DropdownMenuItem(value: 'nc17', child: Text('NC-17')),
+                      items: [
+                        DropdownMenuItem(
+                          value: 'none',
+                          child: Text(l10n.translate('settings_rating_none')),
+                        ),
+                        const DropdownMenuItem(value: 'g', child: Text('G')),
+                        const DropdownMenuItem(value: 'pg', child: Text('PG')),
+                        const DropdownMenuItem(
+                          value: 'pg13',
+                          child: Text('PG-13'),
+                        ),
+                        const DropdownMenuItem(value: 'r', child: Text('R')),
+                        const DropdownMenuItem(
+                          value: 'nc17',
+                          child: Text('NC-17'),
+                        ),
                       ],
                       onChanged: (value) {
                         if (value != null) {
@@ -1800,7 +1946,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (value) => setState(() => _showAge = value),
                       activeThumbColor: theme.colorScheme.primary,
                       title: Text(
-                        'Show age on profile',
+                        l10n.translate('settings_show_age_on_profile'),
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
                           color: theme.colorScheme.onSurface,
@@ -1814,7 +1960,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           setState(() => _adultContentEnabled = value),
                       activeThumbColor: theme.colorScheme.primary,
                       title: Text(
-                        'Allow adult content',
+                        l10n.translate('settings_allow_adult_content'),
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
                           color: theme.colorScheme.onSurface,
@@ -1828,7 +1974,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           setState(() => _strictFilteringEnabled = value),
                       activeThumbColor: theme.colorScheme.primary,
                       title: Text(
-                        'Strict filtering',
+                        l10n.translate('settings_strict_filtering'),
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
                           color: theme.colorScheme.onSurface,
@@ -1842,7 +1988,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           setState(() => _moderateFilteringEnabled = value),
                       activeThumbColor: theme.colorScheme.primary,
                       title: Text(
-                        'Moderate filtering',
+                        l10n.translate('settings_moderate_filtering'),
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
                           color: theme.colorScheme.onSurface,
@@ -1916,7 +2062,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                         child: Text(
-                          'Save safety settings',
+                          l10n.translate('settings_save_safety'),
                           style: GoogleFonts.dmSans(
                             fontWeight: FontWeight.w600,
                           ),

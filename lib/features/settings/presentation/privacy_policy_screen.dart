@@ -33,7 +33,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             'Last updated: 15 August 2026',
             style: GoogleFonts.dmSans(
               fontSize: 12,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: 16),
@@ -94,7 +94,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             'This in-app policy is provided for convenience; the canonical website policy controls if the two versions differ.',
             style: GoogleFonts.dmSans(
               fontSize: 12,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
         ],

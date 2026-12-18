@@ -1,5 +1,39 @@
 # CineTrekker Android — Engineering Changelog
 
+## Unreleased — Android audit follow-up
+
+### Changed
+- Trailer playback now uses an embedded YouTube player with in-app main-frame network/embed errors, accessible labeling, fullscreen support, lifecycle pause behavior, and an optional user-initiated YouTube app action; subresource failures no longer replace the player.
+- Episode reminders now request notification access, check exact-alarm access, fall back to inexact scheduling, expose scheduling outcomes, refresh when the app resumes, and preserve notification routes until GoRouter is ready. Removed the restricted `USE_EXACT_ALARM` manifest permission.
+- Password recovery now sends a Supabase PKCE challenge and state in its callback, exchanges a one-time authorization code, and rejects bearer tokens from callback URLs. OAuth remains PKCE-only.
+- Added Android cloud/device-transfer backup rules excluding FlutterSecureStorage's encrypted shared preferences while retaining file-cache transfer.
+- Removed implicit production endpoint/key defaults; CI tests and debug APK compilation now use a checked-in `.invalid` dummy configuration, and `.env.example` contains placeholders only.
+- Release CI build jobs are read-only and do not persist checkout credentials; only the publish job can write releases. Local Android release tasks fail closed when the configured release key or passwords are invalid instead of falling back to debug signing.
+- App-data deletion now clears the current user's offline mutation queue and generated temporary exports; queue-clear disk errors abort deletion instead of silently preserving replayable writes. Partial failure copy is localized and tells the user deletion may need a retry. It still does not delete the Supabase Auth identity.
+- Refresh-token failures now retain sessions during network/server problems and clear them only for recognized invalid/replayed/revoked-token errors. Authenticated REST requests are limited to one 401 retry, with same-token refreshes coalesced.
+- CSV text exports neutralize spreadsheet formula prefixes. The curated cinema page now labels its real TMDB filters, queries upcoming releases, reports tracked-show schedule scope, and removes fabricated empty-library percentages.
+- Preserved OS reduced-motion behavior, strengthened low-opacity on-surface text, exposed rating-filter selection to assistive technology, added width-aware media columns, serialized reminder updates, and localized navigation, Settings, and deletion messaging.
+- Extended the six-language catalog and live locale subscriptions to library actions and empty states, Search, profile editing, collections, TV Tracking, Discover filters, and authentication forms. Translation-key tests now check these additions in English, Spanish, French, German, Turkish, and Arabic; remaining feature/legal copy and RTL device review are still open.
+- Continued six-language localization through social/people screens, achievement titles and descriptions, Year in Review, media/person details, trailer and story sharing, accessibility preferences, feedback forms, and About. Relative notification times and interpolated labels are covered by translation tests. Privacy/terms/cookie policy body text remains canonical English pending reviewed legal translations; Arabic RTL still needs physical-device review.
+- Localized the app-update dialog in all six supported languages and extended key/interpolation coverage for status, action, and version labels.
+- Localized Watchlist batch selection, accessibility announcements, CSV/JSON export prompts and confirmations, roulette actions, and shared error-card retry text in all six supported languages; CSV/JSON schemas remain stable.
+- Localized episode-reminder controls and scheduling outcomes, plus Settings update status, app-update actions, and data/privacy navigation labels in all six supported languages.
+- Localized backup/export and content-safety controls. Export failure snackbars now show generic localized messages instead of raw exception details.
+- Continued Settings localization through the accessibility text-scale preview, RTL helper copy, and signed-in/signed-out account panel in all six supported languages.
+- Localized public-profile actions, stats, watched activity, and error states across all six languages. Profile, watchlist/history, favorite, viewing-record, and update failures now use generic messages without interpolating raw exception details; crash reports retain safe error types and stack traces without raw exception messages.
+- Home and the curated feature page now localize categorized network errors, retry actions, and the empty results state. The shared error classifier exposes translation keys while preserving its existing English messages for existing controller callers.
+- Added a read-only Supabase catalog audit query for public-table RLS flags, policy predicates, API-role grants, and default privileges. It has not been run against the live project.
+- RLS setup applies the optional episode-cache owner policy only when the deployed table actually has a `user_id` column. Live Supabase schema/policies remain unverified.
+- Reliable closed-app new-episode discovery remains blocked on a scheduled backend and push service; local reminders only schedule episode dates already known to the app.
+
+### Verification status
+- `flutter pub get` passed without package upgrades; `dart format` reported 0 changes for the trailer file; `flutter analyze --no-fatal-infos` passed with 49 informational notices; all 73 Flutter tests passed.
+- Current-source debug APK, signed release APK, and signed release AAB builds passed. APK/AAB identity is `com.cinetrekker.android`, version `1.1.8` (build 11); APK and AAB signatures match SHA-256 `EB:BC:B0:2C:0D:7D:CF:FF:F7:59:FC:56:DE:02:26:6C:5B:9C:7C:5A:49:7A:13:A0:00:6A:C7:C1:B0:43:45:1B`. The published v1.1.8 APK uses the same package and signer. The local website checkout has the matching Digital Asset Links file prepared, but the public URL currently returns HTTP 404.
+- A disposable project copy without signing files failed release packaging with the expected actionable signing error; the real local signing files were not changed.
+- Physical Android tests remain pending: no device is connected, `emulator.exe` exits with Windows status `-1073741515` (DLL load failure), and the saved AVD profiles' Android 33/35 system images are absent. The asset association needs deployment before Android host verification. No macOS/Xcode validation was run in this pass.
+- Verification on 2026-12-17 after all latest changes: whole-project analysis passed with 55 informational notices, all 81 tests passed, the focused six-language localization test passed, and `flutter build apk --debug --no-pub` passed with Flutter dependency validation enabled. Flutter emitted upcoming Gradle/AGP/KGP support warnings. Supabase live-schema verification remains unavailable in this runtime.
+- The latest incremental Settings/public-profile/Home/curated-page localization and error-sanitization changes are not yet covered by a passing Flutter test: Dart formatting completed, while targeted analysis showed nine informational notices and no errors/warnings before Dart exited 1 on an access-denied analytics-log update; the focused error/localization files showed two informational notices and no errors/warnings. A focused `flutter test` run for the error and localization suites stalled for over 35 seconds without output and was stopped. The successful 81-test/full-analyze/debug-build results above predate these incremental changes.
+
 ## v1.1.8 — Published 2026-12-14
 
 ### Fixed

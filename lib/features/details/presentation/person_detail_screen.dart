@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/api/tmdb_api_service.dart';
 import '../../../core/errors/app_error_messages.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/media_models.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/app_cached_image.dart';
@@ -36,6 +37,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(tmdbLanguageProvider);
+    final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -124,7 +126,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   },
                 ),
               ),
-              body: const Center(child: Text('Person not found.')),
+              body: Center(child: Text(l10n.translate('person_not_found'))),
             );
           }
 
@@ -150,7 +152,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   expandedHeight: 320,
                   flexibleSpace: FlexibleSpaceBar(
                     title: Text(
-                      person.name ?? 'Unknown person',
+                      person.name ?? l10n.translate('unknown_person'),
                       style: GoogleFonts.spaceGrotesk(
                         fontWeight: FontWeight.w700,
                         shadows: [
@@ -167,11 +169,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _PersonHeader(person: person),
+                        _PersonHeader(person: person, localizations: l10n),
                         const SizedBox(height: 20),
                         if ((person.biography ?? '').isNotEmpty) ...[
                           Text(
-                            'Biography',
+                            l10n.translate('biography'),
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -193,7 +195,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                         ],
                         if (person.combinedCredits.isNotEmpty) ...[
                           Text(
-                            'Known for',
+                            l10n.translate('known_for'),
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
@@ -260,7 +262,8 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                                       ? ''
                                                       : 'https://image.tmdb.org/t/p/w342${item.imagePath}',
                                                   fit: BoxFit.cover,
-                                                  errorIcon: Icons.movie_outlined,
+                                                  errorIcon:
+                                                      Icons.movie_outlined,
                                                 ),
                                               ),
                                             ),
@@ -339,9 +342,10 @@ class _PersonBackdrop extends StatelessWidget {
 }
 
 class _PersonHeader extends StatelessWidget {
-  const _PersonHeader({required this.person});
+  const _PersonHeader({required this.person, required this.localizations});
 
   final TmdbPersonDetails person;
+  final AppLocalizations localizations;
 
   @override
   Widget build(BuildContext context) {
@@ -387,7 +391,7 @@ class _PersonHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  person.name ?? 'Unknown person',
+                  person.name ?? localizations.translate('unknown_person'),
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -406,7 +410,8 @@ class _PersonHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    person.knownForDepartment ?? 'Actor',
+                    person.knownForDepartment ??
+                        localizations.translate('actor'),
                     style: GoogleFonts.dmSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -416,10 +421,12 @@ class _PersonHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Popularity ${person.popularity.toStringAsFixed(1)}',
+                  localizations.translate('person_popularity', {
+                    'value': person.popularity.toStringAsFixed(1),
+                  }),
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                   ),
                 ),
                 if (person.birthday != null || person.deathday != null) ...[
@@ -428,13 +435,15 @@ class _PersonHeader extends StatelessWidget {
                     [
                       person.birthday,
                       person.deathday != null
-                          ? 'Died ${person.deathday}'
+                          ? localizations.translate('person_died', {
+                              'date': person.deathday!,
+                            })
                           : null,
                     ].whereType<String>().join(' · '),
                     style: GoogleFonts.dmSans(
                       fontSize: 12,
                       color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.55,
+                        alpha: 0.72,
                       ),
                     ),
                   ),

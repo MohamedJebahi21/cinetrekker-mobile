@@ -55,6 +55,7 @@ class LocalCacheManager {
     String key,
     Map<String, dynamic> jsonMap, {
     Duration? ttl,
+    bool rethrowOnError = false,
   }) async {
     try {
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -76,6 +77,10 @@ class LocalCacheManager {
       await file.writeAsString(jsonString);
     } catch (e) {
       debugPrint('LocalCacheManager: Failed to write cache key $key: $e');
+      if (rethrowOnError) {
+        _memoryCache.remove(key);
+        rethrow;
+      }
     }
   }
 

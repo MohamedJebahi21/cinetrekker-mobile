@@ -16,7 +16,8 @@ class StartupConfigGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isConfigured = isConfiguredOverride ?? Environment.hasRequiredRuntimeConfig;
+    final isConfigured =
+        isConfiguredOverride ?? Environment.hasRequiredRuntimeConfig;
 
     if (isConfigured) {
       return child;
@@ -45,7 +46,7 @@ class StartupConfigGate extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Set the required runtime environment variables before running the app. Placeholder values like example.com are treated as missing.',
+                        'Configure valid Supabase and CineTrekker API values before running the app. Empty values and reserved placeholder hosts such as example.com or .invalid are treated as missing.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 16),

@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cinetrekker_android/core/notifications/local_notification_service.dart';
 import 'package:cinetrekker_android/core/reminders/episode_reminder_models.dart';
@@ -61,6 +62,17 @@ void main() {
       );
 
       expect(selected, hasLength(70));
+    });
+
+    test('uses exact alarms only when Android grants exact-alarm access', () {
+      expect(
+        LocalNotificationService.scheduleModeForExactAlarmAccess(true),
+        AndroidScheduleMode.exactAllowWhileIdle,
+      );
+      expect(
+        LocalNotificationService.scheduleModeForExactAlarmAccess(false),
+        AndroidScheduleMode.inexactAllowWhileIdle,
+      );
     });
 
     test('adjustForQuietHours preserves time when quiet hours disabled', () {

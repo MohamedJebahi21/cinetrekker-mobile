@@ -5,10 +5,13 @@ import com.android.build.api.dsl.ApplicationExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
+var releaseSigningConfigValid = false
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 extensions.configure<ApplicationExtension> {
@@ -26,7 +29,6 @@ extensions.configure<ApplicationExtension> {
 
     val keystorePropertiesFile = rootProject.file("key.properties")
     val keystoreProperties = Properties()
-    var hasValidReleaseKeystore = false
     var releaseStoreFile: java.io.File? = null
 
     if (keystorePropertiesFile.exists()) {
@@ -55,7 +57,9 @@ extensions.configure<ApplicationExtension> {
                         FileInputStream(candidateFile).use { fis ->
                             ks.load(fis, storePassword.toCharArray())
                         }
-                        if (ks.containsAlias(keyAlias)) {
+                        if (ks.isKeyEntry(keyAlias) &&
+                            ks.getKey(keyAlias, keyPassword.toCharArray()) != null
+                        ) {
                             loaded = true
                         }
                     } catch (_: Exception) {
@@ -64,7 +68,9 @@ extensions.configure<ApplicationExtension> {
                             FileInputStream(candidateFile).use { fis ->
                                 ks.load(fis, storePassword.toCharArray())
                             }
-                            if (ks.containsAlias(keyAlias)) {
+                            if (ks.isKeyEntry(keyAlias) &&
+                                ks.getKey(keyAlias, keyPassword.toCharArray()) != null
+                            ) {
                                 loaded = true
                             }
                         } catch (_: Exception) {
@@ -73,19 +79,19 @@ extensions.configure<ApplicationExtension> {
                     }
 
                     if (loaded) {
-                        hasValidReleaseKeystore = true
+                        releaseSigningConfigValid = true
                         releaseStoreFile = candidateFile
                     }
                 }
             }
         } catch (_: Exception) {
-            hasValidReleaseKeystore = false
+            releaseSigningConfigValid = false
         }
     }
 
     signingConfigs {
         create("release") {
-            if (hasValidReleaseKeystore && releaseStoreFile != null) {
+            if (releaseSigningConfigValid && releaseStoreFile != null) {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
                 storeFile = releaseStoreFile
@@ -99,10 +105,10 @@ extensions.configure<ApplicationExtension> {
             isMinifyEnabled = false
         }
         getByName("release") {
-            signingConfig = if (hasValidReleaseKeystore) {
+            signingConfig = if (releaseSigningConfigValid) {
                 signingConfigs.getByName("release")
             } else {
-                signingConfigs.getByName("debug")
+                null
             }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -124,6 +130,42 @@ extensions.configure<ApplicationExtension> {
             excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
         }
     }
+}
+
+val validateCineTrekkerReleaseSigning = tasks.register("validateCineTrekkerReleaseSigning") {
+    doLast {
+        if (!releaseSigningConfigValid) {
+            throw GradleException(
+                "Release builds require a valid local android/key.properties and release keystore. " +
+                    "Debug signing is not used as a release fallback.",
+            )
+        }
+    }
+}
+
+tasks.configureEach {
+    val isReleasePackagingTask =
+        name.contains("Release", ignoreCase = true) &&
+            (name.startsWith("assemble", ignoreCase = true) ||
+                name.startsWith("bundle", ignoreCase = true) ||
+                name.startsWith("package", ignoreCase = true))
+    if (isReleasePackagingTask) {
+        dependsOn(validateCineTrekkerReleaseSigning)
+    }
+}
+
+val releasePackagingRequested = gradle.startParameter.taskNames.any { requested ->
+    val taskName = requested.substringAfterLast(':')
+    taskName.contains("Release", ignoreCase = true) &&
+        (taskName.startsWith("assemble", ignoreCase = true) ||
+            taskName.startsWith("bundle", ignoreCase = true) ||
+            taskName.startsWith("package", ignoreCase = true))
+}
+if (releasePackagingRequested && !releaseSigningConfigValid) {
+    throw GradleException(
+        "Release builds require a valid local android/key.properties and release keystore. " +
+            "Debug signing is not used as a release fallback.",
+    )
 }
 
 kotlin {

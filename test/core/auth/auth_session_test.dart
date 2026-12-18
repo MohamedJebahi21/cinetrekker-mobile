@@ -3,17 +3,52 @@ import 'package:cinetrekker_android/core/auth/auth_controller.dart';
 import 'package:cinetrekker_android/core/auth/auth_session.dart';
 
 void main() {
-  test('callback parsing reads fragment tokens and query parameters', () {
-    final values = AuthController.parseCallbackValues(
-      Uri.parse(
-        'cinetrekker://auth/reset?state=query#access_token=access&refresh_token=refresh&type=recovery',
-      ),
+  test(
+    'password recovery accepts only a state-matched PKCE authorization code',
+    () {
+      final uri = Uri.parse(
+        'cinetrekker://auth/reset?state=expected&code=one-time-code&type=recovery',
+      );
+
+      expect(
+        AuthController.parsePasswordRecoveryCode(
+          uri,
+          expectedState: 'expected',
+        ),
+        'one-time-code',
+      );
+      expect(
+        AuthController.parsePasswordRecoveryCode(
+          uri,
+          expectedState: 'different',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test('password recovery rejects implicit tokens and non-app callbacks', () {
+    final implicitTokens = Uri.parse(
+      'cinetrekker://auth/reset?state=expected#access_token=access&refresh_token=refresh',
+    );
+    final wrongCallback = Uri.parse(
+      'https://cinetrekker.vercel.app/auth/reset?state=expected&code=code',
     );
 
-    expect(values['access_token'], 'access');
-    expect(values['refresh_token'], 'refresh');
-    expect(values['type'], 'recovery');
-    expect(values['state'], 'query');
+    expect(
+      AuthController.parsePasswordRecoveryCode(
+        implicitTokens,
+        expectedState: 'expected',
+      ),
+      isNull,
+    );
+    expect(
+      AuthController.parsePasswordRecoveryCode(
+        wrongCallback,
+        expectedState: 'expected',
+      ),
+      isNull,
+    );
   });
 
   test('parses a Supabase password session', () {
@@ -42,5 +77,45 @@ void main() {
     });
     expect(session.toString(), isNot(contains('secret-access')));
     expect(session.toString(), contains('user-1'));
+  });
+
+  test('only clears a saved session for terminal refresh responses', () {
+    expect(
+      AuthController.shouldClearStoredSessionAfterRefreshFailure(
+        AuthRequestFailure(
+          statusCode: 400,
+          errorCode: 'refresh_token_not_found',
+          message: 'Invalid Refresh Token: Refresh Token Not Found',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      AuthController.shouldClearStoredSessionAfterRefreshFailure(
+        AuthRequestFailure(
+          statusCode: 401,
+          message: 'Invalid Refresh Token: Refresh Token Already Used',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      AuthController.shouldClearStoredSessionAfterRefreshFailure(
+        AuthRequestFailure(statusCode: 400, message: 'Malformed request.'),
+      ),
+      isFalse,
+    );
+    expect(
+      AuthController.shouldClearStoredSessionAfterRefreshFailure(
+        AuthRequestFailure(statusCode: 503, message: 'Service unavailable.'),
+      ),
+      isFalse,
+    );
+    expect(
+      AuthController.shouldClearStoredSessionAfterRefreshFailure(
+        AuthRequestFailure(message: 'Connection timed out.'),
+      ),
+      isFalse,
+    );
   });
 }

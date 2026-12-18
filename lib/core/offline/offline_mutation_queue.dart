@@ -122,11 +122,16 @@ class OfflineMutationQueue {
       final remaining = (userId == null || userId.isEmpty)
           ? current.where((m) => m.userId != null).toList()
           : current.where((m) => m.userId != userId).toList();
-      await LocalCacheManager.instance.write(_queueCacheKey, <String, dynamic>{
-        'mutations': remaining.map((m) => m.toJson()).toList(),
-      });
+      await LocalCacheManager.instance.write(
+        _queueCacheKey,
+        <String, dynamic>{
+          'mutations': remaining.map((m) => m.toJson()).toList(),
+        },
+        rethrowOnError: true,
+      );
     } catch (e) {
       debugPrint('OfflineMutationQueue: Failed to clear queue for user: $e');
+      rethrow;
     }
   }
 

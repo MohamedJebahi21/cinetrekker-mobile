@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,11 +10,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/motion/haptic_service.dart';
+import '../../core/localization/app_localizations.dart';
 import 'app_cached_image.dart';
 
 /// Modal dialog displaying a high-resolution 9:16 vertical story card suitable
 /// for sharing on Instagram Stories, WhatsApp Status, Telegram, X/Twitter, or saving.
-class CinematicShareCardDialog extends StatefulWidget {
+class CinematicShareCardDialog extends ConsumerStatefulWidget {
   const CinematicShareCardDialog({
     super.key,
     required this.mediaId,
@@ -72,10 +74,12 @@ class CinematicShareCardDialog extends StatefulWidget {
   }
 
   @override
-  State<CinematicShareCardDialog> createState() => _CinematicShareCardDialogState();
+  ConsumerState<CinematicShareCardDialog> createState() =>
+      _CinematicShareCardDialogState();
 }
 
-class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
+class _CinematicShareCardDialogState
+    extends ConsumerState<CinematicShareCardDialog> {
   final GlobalKey _cardBoundaryKey = GlobalKey();
   bool _isGeneratingImage = false;
 
@@ -83,12 +87,14 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
       'https://cinetrekker.vercel.app/${widget.mediaType}/${widget.mediaId}';
 
   Future<void> _shareCardImage() async {
+    final localizations = ref.read(appLocalizationsProvider);
     setState(() => _isGeneratingImage = true);
     Haptics.buttonTap();
 
     try {
-      final boundary = _cardBoundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _cardBoundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
 
       if (boundary == null) {
         throw Exception('Story card render boundary unavailable');
@@ -110,9 +116,15 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
 
       Haptics.success();
 
-      final shareText = widget.userRating != null && widget.userRating! > 0
-          ? 'Rated "${widget.title}" ${widget.userRating!.toStringAsFixed(1)} ★ on CineTrekker! $_deepLinkUrl'
-          : 'Tracking "${widget.title}" on CineTrekker! $_deepLinkUrl';
+      final hasRating = widget.userRating != null && widget.userRating! > 0;
+      final shareText = localizations.translate(
+        hasRating ? 'share_message_rated' : 'share_message_tracking',
+        {
+          'title': widget.title,
+          'rating': widget.userRating?.toStringAsFixed(1) ?? '',
+          'url': _deepLinkUrl,
+        },
+      );
 
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'image/png')],
@@ -130,7 +142,7 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Could not share image ($e). Link copied to clipboard.',
+              localizations.translate('share_image_error'),
               style: GoogleFonts.dmSans(),
             ),
           ),
@@ -146,6 +158,7 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = ref.watch(appLocalizationsProvider);
     final size = MediaQuery.of(context).size;
 
     // Constrain card preview nicely for mobile dialog
@@ -163,7 +176,7 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Cinematic 9:16 Story Card',
+                localizations.translate('cinematic_story_title'),
                 style: GoogleFonts.spaceGrotesk(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -308,7 +321,9 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.35),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.35,
+                                      ),
                                       width: 1.5,
                                     ),
                                     boxShadow: const [
@@ -344,7 +359,9 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFFFB800),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -378,7 +395,9 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            widget.voteAverage!.toStringAsFixed(1),
+                                            widget.voteAverage!.toStringAsFixed(
+                                              1,
+                                            ),
                                             style: GoogleFonts.spaceGrotesk(
                                               color: const Color(0xFFFFB800),
                                               fontWeight: FontWeight.w700,
@@ -386,7 +405,9 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                             ),
                                           ),
                                           if (widget.releaseYear != null &&
-                                              widget.releaseYear!.isNotEmpty) ...[
+                                              widget
+                                                  .releaseYear!
+                                                  .isNotEmpty) ...[
                                             const SizedBox(width: 6),
                                             Text(
                                               '• ${widget.releaseYear}',
@@ -436,13 +457,17 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                     color: Colors.white.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.15),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.15,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
                                     genre,
                                     style: GoogleFonts.dmSans(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
                                       fontSize: 10,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -502,7 +527,7 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                                   ),
                                 ),
                                 Text(
-                                  'Track movies & TV',
+                                  localizations.translate('track_movies_tv'),
                                   style: GoogleFonts.dmSans(
                                     color: theme.colorScheme.primary,
                                     fontSize: 10,
@@ -534,12 +559,16 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                           height: 16,
                           child: CircularProgressIndicator.adaptive(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Icon(Icons.share_rounded, size: 18),
                   label: Text(
-                    _isGeneratingImage ? 'Generating...' : 'Share 9:16 Story',
+                    localizations.translate(
+                      _isGeneratingImage ? 'generating' : 'share_story',
+                    ),
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
                   ),
                   style: FilledButton.styleFrom(
@@ -557,15 +586,17 @@ class _CinematicShareCardDialogState extends State<CinematicShareCardDialog> {
                   await Clipboard.setData(ClipboardData(text: _deepLinkUrl));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Media link copied to clipboard!'),
-                        duration: Duration(seconds: 2),
+                      SnackBar(
+                        content: Text(
+                          localizations.translate('media_link_copied'),
+                        ),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   }
                 },
                 icon: const Icon(Icons.link_rounded),
-                tooltip: 'Copy Link',
+                tooltip: localizations.translate('copy_link'),
               ),
             ],
           ),
