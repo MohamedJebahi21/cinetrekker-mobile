@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/widgets/screenroom_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -326,7 +327,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/discover',
             pageBuilder: (context, state) => buildPageWithFadeTransition(
               state: state,
-              child: const DiscoverScreen(),
+              child: DiscoverScreen(
+                key: ValueKey(state.uri.queryParameters['type']),
+                initialMediaType: state.uri.queryParameters['type'] ?? 'movie',
+              ),
             ),
           ),
           GoRoute(
@@ -441,34 +445,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: 64,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Page not found',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                state.error != null
-                    ? describeAppError(state.error!)
-                    : 'This route does not exist.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: () => context.go('/'),
-                icon: const Icon(Icons.home_outlined),
-                label: const Text('Go to Home'),
-              ),
-            ],
+          child: ScreenroomEmptyState(
+            icon: Icons.explore_off_outlined,
+            title: 'Page not found',
+            message: state.error != null
+                ? describeAppError(state.error!)
+                : 'This route does not exist.',
+            actionLabel: 'Go to Home',
+            onAction: () => context.go('/'),
           ),
         ),
       ),

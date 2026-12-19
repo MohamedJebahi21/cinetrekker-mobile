@@ -57,13 +57,17 @@ final watchlistControllerProvider =
     );
 
 class WatchlistController extends Notifier<WatchlistState> {
+  int _loadRequest = 0;
   @override
   WatchlistState build() {
+    ref.watch(userLibraryRepositoryProvider);
+    ++_loadRequest;
     Future.microtask(load);
     return WatchlistState.initial();
   }
 
   Future<void> load({bool silent = false}) async {
+    final request = ++_loadRequest;
     if (!silent && state.watchlist.isEmpty && state.watched.isEmpty) {
       state = state.copyWith(isLoading: true, error: null);
     }
@@ -104,6 +108,7 @@ class WatchlistController extends Notifier<WatchlistState> {
       final enrichedWatchlist = await Future.wait(rawWatchlist.map(enrichItem));
       final enrichedWatched = await Future.wait(rawWatched.map(enrichItem));
 
+      if (request != _loadRequest) return;
       state = WatchlistState(
         watchlist: enrichedWatchlist,
         watched: enrichedWatched,
@@ -111,6 +116,7 @@ class WatchlistController extends Notifier<WatchlistState> {
         error: null,
       );
     } catch (error) {
+      if (request != _loadRequest) return;
       state = state.copyWith(isLoading: false, error: describeAppError(error));
     }
   }
@@ -149,6 +155,7 @@ class WatchlistController extends Notifier<WatchlistState> {
     double? voteAverage,
     String? releaseDate,
   }) async {
+    ++_loadRequest;
     final previousWatchlist = state.watchlist;
     final optimistic = UserMediaItem(
       id: '$mediaType-$mediaId',
@@ -195,6 +202,7 @@ class WatchlistController extends Notifier<WatchlistState> {
     required int mediaId,
     required String mediaType,
   }) async {
+    ++_loadRequest;
     final previousWatchlist = state.watchlist;
     state = state.copyWith(
       watchlist: state.watchlist
@@ -225,7 +233,12 @@ class WatchlistController extends Notifier<WatchlistState> {
     double? voteAverage,
     String? releaseDate,
   }) async {
+    ++_loadRequest;
     final previousWatched = state.watched;
+    final existing = previousWatched.where((item) =>
+        item.mediaId == mediaId && item.mediaType == mediaType).firstOrNull;
+    note ??= existing?.note;
+    status ??= existing?.status;
     final optimistic = UserMediaItem(
       id: '$mediaType-$mediaId',
       mediaId: mediaId,
@@ -235,7 +248,7 @@ class WatchlistController extends Notifier<WatchlistState> {
       note: note,
       status: status ?? 'completed',
       addedAt: DateTime.now().toIso8601String(),
-      watchedAt: DateTime.now().toIso8601String(),
+      watchedAt: existing?.watchedAt ?? DateTime.now().toIso8601String(),
       title: title,
       posterPath: posterPath,
       backdropPath: backdropPath,
@@ -278,6 +291,7 @@ class WatchlistController extends Notifier<WatchlistState> {
     required int mediaId,
     required String mediaType,
   }) async {
+    ++_loadRequest;
     final previousWatched = state.watched;
     state = state.copyWith(
       watched: state.watched
@@ -296,3 +310,28 @@ class WatchlistController extends Notifier<WatchlistState> {
     }
   }
 }
+
+/// Resolves favorites even when a title is not in the watchlist or history.
+final favoriteMediaProvider = FutureProvider.autoDispose.family<UserMediaItem?, String>((ref, key) async {
+  final parts = key.split(':');
+  if (parts.length != 2 || !const {'movie', 'tv'}.contains(parts.first)) return null;
+  final id = int.tryParse(parts.last);
+  if (id == null) return null;
+  try {
+    final details = await ref.watch(tmdbApiServiceProvider).details(
+      mediaType: parts.first,
+      mediaId: id,
+      language: ref.watch(tmdbLanguageProvider),
+    );
+    return UserMediaItem(
+      id: key, mediaId: id, mediaType: parts.first, userId: 'favorite',
+      addedAt: '', title: details.displayTitle, posterPath: details.posterPath,
+      backdropPath: details.backdropPath, voteAverage: details.voteAverage,
+      releaseDate: details.releaseDate ?? details.firstAirDate,
+    );
+  } catch (_) {
+    return UserMediaItem(
+      id: key, mediaId: id, mediaType: parts.first, userId: 'favorite', addedAt: '',
+    );
+  }
+});

@@ -17,6 +17,7 @@ class UserProfileData {
     required this.showAge,
     required this.favoriteGenres,
     required this.favoriteTitles,
+    this.featuredMediaKey,
     required this.maturityRating,
     required this.adultContentEnabled,
     required this.strictFilteringEnabled,
@@ -36,6 +37,7 @@ class UserProfileData {
   final bool showAge;
   final List<int> favoriteGenres;
   final List<String> favoriteTitles;
+  final String? featuredMediaKey;
   final String maturityRating;
   final bool adultContentEnabled;
   final bool strictFilteringEnabled;
@@ -59,6 +61,8 @@ class UserProfileData {
     bool? showAge,
     List<int>? favoriteGenres,
     List<String>? favoriteTitles,
+    String? featuredMediaKey,
+    bool clearFeaturedMedia = false,
     String? maturityRating,
     bool? adultContentEnabled,
     bool? strictFilteringEnabled,
@@ -78,6 +82,9 @@ class UserProfileData {
       showAge: showAge ?? this.showAge,
       favoriteGenres: favoriteGenres ?? this.favoriteGenres,
       favoriteTitles: favoriteTitles ?? this.favoriteTitles,
+      featuredMediaKey: clearFeaturedMedia
+          ? null
+          : featuredMediaKey ?? this.featuredMediaKey,
       maturityRating: maturityRating ?? this.maturityRating,
       adultContentEnabled: adultContentEnabled ?? this.adultContentEnabled,
       strictFilteringEnabled:
@@ -114,6 +121,7 @@ class UserProfileData {
       favoriteTitles: titles is List
           ? titles.whereType<String>().toList(growable: false)
           : const <String>[],
+      featuredMediaKey: json['featured_media_key'] as String?,
       maturityRating: json['maturity_rating'] as String? ?? 'none',
       adultContentEnabled: json['adult_content_enabled'] as bool? ?? false,
       strictFilteringEnabled: json['strict_filtering_enabled'] as bool? ?? true,
@@ -136,6 +144,7 @@ class UserProfileData {
     'show_age': showAge,
     'favorite_genres': favoriteGenres,
     'favorite_titles': favoriteTitles,
+    if (featuredMediaKey != null) 'featured_media_key': featuredMediaKey,
     'maturity_rating': maturityRating,
     'adult_content_enabled': adultContentEnabled,
     'strict_filtering_enabled': strictFilteringEnabled,
@@ -213,12 +222,53 @@ class ProfileRepository {
     await api.upsertRow('profiles', profile.toJson(), onConflict: 'user_id');
   }
 
+  Future<UserProfileData> saveEdits(
+    UserProfileData profile, {
+    required bool includeFeatured,
+  }) async {
+    final values = <String, dynamic>{
+      'display_name': profile.displayName,
+      'bio': profile.bio,
+      'is_public': profile.isPublic,
+      'show_watchlist': profile.showWatchlist,
+      'show_stats': profile.showStats,
+      'allow_recommendations': profile.allowRecommendations,
+      if (includeFeatured) 'featured_media_key': profile.featuredMediaKey,
+    };
+    final rows = await api.updateRows(
+      'profiles',
+      values,
+      equals: <String, dynamic>{'user_id': userId},
+    );
+    if (rows.isEmpty) {
+      await api.upsertRow(
+        'profiles',
+        <String, dynamic>{'user_id': userId, ...values},
+        onConflict: 'user_id',
+      );
+    }
+    final saved = rows.isNotEmpty
+        ? UserProfileData.fromJson(rows.first, fallbackUserId: userId)
+        : await loadProfile();
+    if (saved.displayName != profile.displayName ||
+        (includeFeatured &&
+            saved.featuredMediaKey != profile.featuredMediaKey)) {
+      throw StateError('Profile changes could not be confirmed.');
+    }
+    return saved;
+  }
+
   Future<UserProfileData> updateFavoriteTitles(List<String> titles) async {
     final profile = await loadProfile();
     final updated = profile.copyWith(
       favoriteTitles: List<String>.unmodifiable(titles),
     );
-    await saveProfile(updated);
+    final rows = await api.updateRows(
+      'profiles',
+      <String, dynamic>{'favorite_titles': titles},
+      equals: <String, dynamic>{'user_id': userId},
+    );
+    if (rows.isEmpty) await saveProfile(updated);
     return updated;
   }
 

@@ -150,53 +150,43 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Logo/Title with CineTrekker branding
-                      Center(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            boxShadow: [
-                              BoxShadow(
-                                color: theme.colorScheme.primary.withValues(
-                                  alpha: 0.35,
-                                ),
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(15),
                             child: Image.asset(
                               'assets/images/logo.png',
-                              width: 64,
-                              height: 64,
+                              width: 56,
+                              height: 56,
                               fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'CineTrekker',
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1.0,
-                          color: theme.colorScheme.primary,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.translate('auth_tagline'),
-                        style: GoogleFonts.dmSans(
-                          fontSize: 15,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.65,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CineTrekker',
+                                  style: GoogleFonts.spaceGrotesk(
+                                    fontSize: 27,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                Text(
+                                  l10n.translate('auth_tagline'),
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: 14,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        textAlign: TextAlign.center,
+                        ],
                       ),
                       const SizedBox(height: 28),
 
@@ -248,9 +238,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         ].map((m) {
                                           final isActive = _mode == m;
                                           final label = switch (m) {
-                                            AuthMode.signIn => l10n.translate('sign_in'),
-                                            AuthMode.signUp => l10n.translate('register'),
-                                            AuthMode.reset => l10n.translate('reset'),
+                                            AuthMode.signIn => l10n.translate(
+                                              'sign_in',
+                                            ),
+                                            AuthMode.signUp => l10n.translate(
+                                              'register',
+                                            ),
+                                            AuthMode.reset => l10n.translate(
+                                              'reset',
+                                            ),
                                             AuthMode.updatePassword =>
                                               l10n.translate('update_password'),
                                           };
@@ -273,11 +269,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                                     ),
                                                 decoration: BoxDecoration(
                                                   color: isActive
-                                                      ? (isDark
-                                                            ? theme
-                                                                  .cardTheme
-                                                                  .color
-                                                            : Colors.white)
+                                                      ? theme
+                                                            .colorScheme
+                                                            .primary
+                                                            .withValues(
+                                                              alpha: 0.16,
+                                                            )
                                                       : Colors.transparent,
                                                   borderRadius:
                                                       BorderRadius.circular(10),
@@ -523,9 +520,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       )
                                     : Text(
                                         switch (_mode) {
-                                          AuthMode.signIn => l10n.translate('sign_in'),
-                                          AuthMode.signUp => l10n.translate('create_account'),
-                                          AuthMode.reset => l10n.translate('send_reset_email'),
+                                          AuthMode.signIn => l10n.translate(
+                                            'sign_in',
+                                          ),
+                                          AuthMode.signUp => l10n.translate(
+                                            'create_account',
+                                          ),
+                                          AuthMode.reset => l10n.translate(
+                                            'send_reset_email',
+                                          ),
                                           AuthMode.updatePassword =>
                                             l10n.translate('update_password'),
                                         },
@@ -562,8 +565,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const SizedBox(height: 16),
                               Text(
                                 switch (_mode) {
-                                  AuthMode.reset => l10n.translate('reset_email_help'),
-                                  AuthMode.updatePassword => l10n.translate('choose_new_password_help'),
+                                  AuthMode.reset => l10n.translate(
+                                    'reset_email_help',
+                                  ),
+                                  AuthMode.updatePassword => l10n.translate(
+                                    'choose_new_password_help',
+                                  ),
                                   _ => l10n.translate('accounts_shared_help'),
                                 },
                                 style: GoogleFonts.dmSans(

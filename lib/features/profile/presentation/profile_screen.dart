@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/models/media_models.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
+import '../../watchlist/presentation/watchlist_controller.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../data/profile_repository.dart';
 import 'profile_controller.dart';
+import 'featured_profile_poster.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -26,6 +30,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _showStats = true;
   bool _allowRecommendations = true;
   String? _syncedProfileSignature;
+  String? _featuredMediaKey;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -50,15 +56,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _showWatchlist = true;
       _showStats = true;
       _allowRecommendations = true;
+      _featuredMediaKey = null;
       _syncedProfileSignature = null;
       return;
     }
 
-    final signature =
-        '${profile.userId}:${profile.updatedAt?.toIso8601String() ?? ''}';
+    final signature = Object.hash(
+      profile.userId, profile.displayName, profile.bio, profile.isPublic,
+      profile.showWatchlist, profile.showStats, profile.allowRecommendations,
+      profile.featuredMediaKey,
+    ).toString();
     if (signature == _syncedProfileSignature) return;
     _displayNameController.text = profile.displayName ?? '';
     _bioController.text = profile.bio ?? '';
+    _featuredMediaKey = profile.featuredMediaKey;
     _isPublic = profile.isPublic;
     _showWatchlist = profile.showWatchlist;
     _showStats = profile.showStats;
@@ -75,6 +86,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
+    final watched = ref.watch(watchlistControllerProvider).watched;
+    final coverPath = watched
+        .where((item) => item.backdropPath != null)
+        .firstOrNull
+        ?.backdropPath;
+    final coverUrl = coverPath == null
+        ? null
+        : 'https://image.tmdb.org/t/p/w780' + coverPath;
 
     final watchedCount = state.watchedCount;
     String levelName = 'Casual Viewer';
@@ -141,96 +160,84 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               // User info card
               if (session != null)
                 Container(
-                  padding: const EdgeInsets.all(20),
                   decoration: _glassCard(theme, isDark),
+                  clipBehavior: Clip.antiAlias,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Avatar + Level Badge
-                      Stack(
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          CircleAvatar(
-                            radius: 40,
-                            backgroundColor: primary.withValues(alpha: 0.15),
-                            backgroundImage: session.user.avatarUrl != null
-                                ? NetworkImage(session.user.avatarUrl!)
-                                : null,
-                            child: session.user.avatarUrl == null
-                                ? Text(
-                                    (session.user.displayName.isNotEmpty
-                                            ? session.user.displayName[0]
-                                            : 'U')
-                                        .toUpperCase(),
-                                    style: GoogleFonts.spaceGrotesk(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      color: primary,
+                      ScreenroomProfileCover(imageUrl: coverUrl),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Transform.translate(
+                                  offset: const Offset(0, -24),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface,
+                                      shape: BoxShape.circle,
                                     ),
-                                  )
-                                : null,
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
+                                    child: CircleAvatar(
+                                      radius: 34,
+                                      backgroundColor: primary.withValues(alpha: 0.15),
+                                      backgroundImage: session.user.avatarUrl == null
+                                          ? null : NetworkImage(session.user.avatarUrl!),
+                                      child: session.user.avatarUrl == null
+                                          ? Text(
+                                              (state.profile?.displayName?.trim().isNotEmpty == true
+                                                  ? state.profile!.displayName!.trim()
+                                                  : session.user.displayName).isEmpty
+                                                  ? 'U'
+                                                  : (state.profile?.displayName?.trim().isNotEmpty == true
+                                                      ? state.profile!.displayName!.trim()
+                                                      : session.user.displayName)[0].toUpperCase(),
+                                              style: theme.textTheme.headlineSmall?.copyWith(
+                                                color: primary, fontWeight: FontWeight.w700,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                                if (state.profile?.featuredMediaKey != null) ...[
+                                  const SizedBox(width: 12),
+                                  Transform.translate(
+                                    offset: const Offset(0, -24),
+                                    child: FeaturedProfilePoster(mediaKey: state.profile!.featuredMediaKey!),
+                                  ),
+                                ],
+                              ],
                             ),
-                            decoration: BoxDecoration(
-                              color: primary,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: theme.colorScheme.surface,
-                                width: 2,
+                            Text(
+                              state.profile?.displayName?.trim().isNotEmpty == true
+                                  ? state.profile!.displayName!.trim()
+                                  : session.user.displayName,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.8,
                               ),
                             ),
-                            child: const Icon(
-                              Icons.verified_rounded,
-                              size: 14,
-                              color: Colors.white,
+                            if (session.user.email?.isNotEmpty == true)
+                              Text(
+                                session.user.email!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            const SizedBox(height: 10),
+                            Chip(
+                              label: Text(levelName),
+                              avatar: Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: primary,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        session.user.displayName,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        session.user.email ?? '',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 13,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.72,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // Cinephile Level Chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: primary.withValues(alpha: 0.35),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          levelName,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: primary,
-                          ),
+                          ],
                         ),
                       ),
                     ],
@@ -278,9 +285,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+                    Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                         Text(
                           'Next Milestone',
                           style: GoogleFonts.spaceGrotesk(
@@ -456,6 +466,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final library = ref.read(watchlistControllerProvider);
+                          final choices = <String, UserMediaItem?>{
+                            for (final key in state.favorites)
+                              if (key.startsWith('movie:') || key.startsWith('tv:')) key: null,
+                            for (final item in [...library.watched, ...library.watchlist])
+                              ProfileRepository.favoriteKey(item.mediaType, item.mediaId): item,
+                          };
+                          final selected = await chooseFeaturedPoster(context, choices, l10n);
+                          if (mounted && selected != null) {
+                            setState(() => _featuredMediaKey = selected.isEmpty ? null : selected);
+                          }
+                        },
+                        icon: const Icon(Icons.local_movies_outlined),
+                        label: Text(l10n.translate(_featuredMediaKey == null ? 'choose_profile_poster' : 'change_profile_poster')),
+                      ),
+                      const SizedBox(height: 12),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
@@ -481,25 +509,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () async {
+                          onPressed: _saving ? null : () async {
                             if (!_formKey.currentState!.validate()) return;
-                            await ref
-                                .read(profileControllerProvider.notifier)
-                                .save(
-                                  displayName: _displayNameController.text
-                                      .trim(),
-                                  bio: _bioController.text.trim(),
-                                  isPublic: _isPublic,
-                                  showWatchlist: _showWatchlist,
-                                  showStats: _showStats,
-                                  allowRecommendations: _allowRecommendations,
-                                );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(l10n.translate('profile_updated')),
-                                ),
+                            setState(() => _saving = true);
+                            try {
+                              await ref.read(profileControllerProvider.notifier).save(
+                                displayName: _displayNameController.text.trim(),
+                                bio: _bioController.text.trim(),
+                                isPublic: _isPublic,
+                                showWatchlist: _showWatchlist,
+                                showStats: _showStats,
+                                allowRecommendations: _allowRecommendations,
+                                featuredMediaKey: _featuredMediaKey,
                               );
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.translate('profile_updated'))),
+                              );
+                            } catch (_) {
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.translate('profile_save_failed'))),
+                              );
+                            } finally {
+                              if (mounted) setState(() => _saving = false);
                             }
                           },
                           child: Text(l10n.translate('save_changes')),
@@ -517,20 +548,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 10,
-          offset: const Offset(0, 3),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 }
 
 class _StatCard extends StatelessWidget {

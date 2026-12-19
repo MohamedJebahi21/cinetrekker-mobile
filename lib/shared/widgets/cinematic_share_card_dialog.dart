@@ -172,8 +172,11 @@ class _CinematicShareCardDialogState
         mainAxisSize: MainAxisSize.min,
         children: [
           // Header Bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 localizations.translate('cinematic_story_title'),
@@ -516,9 +519,12 @@ class _CinematicShareCardDialogState
                               color: Colors.black.withValues(alpha: 0.45),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
+                            child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                                 Text(
                                   'cinetrekker.vercel.app',
                                   style: GoogleFonts.dmSans(

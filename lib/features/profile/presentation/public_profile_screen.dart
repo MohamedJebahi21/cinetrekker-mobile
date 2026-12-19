@@ -14,8 +14,10 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/models/media_models.dart';
 import '../../watchlist/data/user_library_repository.dart';
 import '../data/profile_repository.dart';
+import 'featured_profile_poster.dart';
 import '../../social/data/social_repository.dart';
 import '../../../shared/widgets/app_cached_image.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 
 class PublicProfileScreen extends ConsumerStatefulWidget {
   const PublicProfileScreen({required this.userId, super.key});
@@ -179,20 +181,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     }
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context) {
@@ -272,9 +262,17 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         color: theme.colorScheme.primary,
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            Center(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: const ScreenroomProfileCover(),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Center(
               child: Container(
                 width: 88,
                 height: 88,
@@ -305,6 +303,12 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       : null,
                 ),
               ),
+            ),
+                if (profile.featuredMediaKey != null) ...[
+                  const SizedBox(width: 12),
+                  FeaturedProfilePoster(mediaKey: profile.featuredMediaKey!),
+                ],
+              ],
             ),
             const SizedBox(height: 14),
             Text(

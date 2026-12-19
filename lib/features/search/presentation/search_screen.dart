@@ -13,9 +13,10 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/motion/haptic_service.dart';
 import '../../../shared/widgets/app_error_card.dart';
-import '../../../shared/widgets/app_cached_image.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import 'search_controller.dart';
+import 'search_moods.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -49,6 +50,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     return results;
   }
+
   List<String> _recentSearches = [];
 
   @override
@@ -121,7 +123,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final state = ref.watch(searchControllerProvider);
     final l10n = ref.watch(appLocalizationsProvider);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     ref.listen<String>(tmdbLanguageProvider, (previous, next) {
       if (previous == null || previous == next) return;
@@ -129,7 +130,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (query.isEmpty) return;
       ref
           .read(searchControllerProvider.notifier)
-          .search(query: query, type: _type, language: next);
+          .search(query: query, type: _type, language: next, forceTitle: state.forceTitle);
     });
 
     return Scaffold(
@@ -150,6 +151,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 query: _controller.text,
                 type: _type,
                 language: ref.read(tmdbLanguageProvider),
+                forceTitle: state.forceTitle,
               ),
           child: ListView(
             controller: _scrollController,
@@ -213,6 +215,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               const SizedBox(height: 14),
 
+              if (_type != 'person' && discoveryIntentFor(_controller.text) != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      _debounce?.cancel();
+                      ref.read(searchControllerProvider.notifier).search(
+                        query: _controller.text, type: _type, forceTitle: !state.forceTitle,
+                      );
+                    },
+                    icon: Icon(state.forceTitle ? Icons.explore_outlined : Icons.title_rounded),
+                    label: Text(l10n.translate(state.forceTitle ? 'search_mood_mode' : 'search_title_mode')),
+                  ),
+                ),
+
               // Filter Tabs (All, Movies, TV, People)
               Container(
                 padding: const EdgeInsets.all(4),
@@ -246,6 +263,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   query: _controller.text,
                                   type: _type,
                                   language: ref.read(tmdbLanguageProvider),
+                                  forceTitle: state.forceTitle,
                                 );
                           }
                         },
@@ -254,9 +272,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: isActive
-                                ? (isDark
-                                      ? theme.cardTheme.color
-                                      : Colors.white)
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.16,
+                                  )
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: isActive
@@ -295,59 +313,62 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               // Recent Searches (if input is empty and has recent searches)
               if (_controller.text.trim().isEmpty) ...[
                 if (_recentSearches.isNotEmpty) ...[
-                  Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.translate('recent_searches'),
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    if (_recentSearches.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          setState(() => _recentSearches.clear());
-                          _saveSearches(<String>[]);
-                        },
-                        child: Text(
-                          l10n.translate('clear_all'),
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.primary,
-                          ),
+                  Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+                      Text(
+                        l10n.translate('recent_searches'),
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _recentSearches.map((term) {
-                    return InputChip(
-                      avatar: const Icon(Icons.history_rounded, size: 14),
-                      label: Text(
-                        term,
-                        style: GoogleFonts.dmSans(fontSize: 12),
-                      ),
-                      onPressed: () => _executeSearch(term),
-                      onDeleted: () {
-                        setState(() {
-                          _recentSearches.remove(term);
-                        });
-                        _saveSearches(_recentSearches);
-                      },
-                      deleteIcon: const Icon(Icons.close_rounded, size: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    );
-                  }).toList(),
-                ),
+                      if (_recentSearches.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            setState(() => _recentSearches.clear());
+                            _saveSearches(<String>[]);
+                          },
+                          child: Text(
+                            l10n.translate('clear_all'),
+                            style: GoogleFonts.dmSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _recentSearches.map((term) {
+                      return InputChip(
+                        avatar: const Icon(Icons.history_rounded, size: 14),
+                        label: Text(
+                          term,
+                          style: GoogleFonts.dmSans(fontSize: 12),
+                        ),
+                        onPressed: () => _executeSearch(term),
+                        onDeleted: () {
+                          setState(() {
+                            _recentSearches.remove(term);
+                          });
+                          _saveSearches(_recentSearches);
+                        },
+                        deleteIcon: const Icon(Icons.close_rounded, size: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 20),
                 ],
 
@@ -364,48 +385,49 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: [
-                    '🔥 Trending Now',
-                    '🚀 Sci-Fi',
-                    '🏆 Award Winners',
-                    '🍿 Feel Good',
-                    '⏳ Fast Paced',
-                    '👻 Horror Vault',
-                    '⚡ Action Thriller',
-                    '🎭 Mind-Bending',
-                  ].map((mood) {
-                    return BouncyPressable(
-                      onTap: () {
-                        Haptics.buttonTap();
-                        final query = mood
-                            .replaceFirst(RegExp(r'^[^\w]+'), '')
-                            .trim();
-                        _controller.text = query;
-                        _executeSearch(query);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.secondary,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
+                  children:
+                      [
+                        '🔥 Trending Now',
+                        '🚀 Sci-Fi',
+                        '⭐ Highly Rated',
+                        '🍿 Feel Good',
+                        '⏳ Fast Paced',
+                        '👻 Horror Vault',
+                        '⚡ Action Thriller',
+                        '🎭 Mind-Bending',
+                      ].map((mood) {
+                        return BouncyPressable(
+                          onTap: () {
+                            Haptics.buttonTap();
+                            final query = mood
+                                .replaceFirst(RegExp(r'^[^\w]+'), '')
+                                .trim();
+                            _controller.text = query;
+                            _executeSearch(query);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.secondary,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              mood,
+                              style: GoogleFonts.dmSans(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          mood,
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                        );
+                      }).toList(),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -424,6 +446,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         query: _controller.text,
                         type: _type,
                         language: ref.read(tmdbLanguageProvider),
+                        forceTitle: state.forceTitle,
                       ),
                 )
               else if (state.results.isEmpty &&
@@ -464,9 +487,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                 )
               else ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+                Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                     Text(
                       '${state.results.length} ${l10n.translate('results')}',
                       style: GoogleFonts.spaceGrotesk(
@@ -513,8 +539,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               _sortBy == 'rating'
                                   ? l10n.translate('top_rated')
                                   : (_sortBy == 'newest'
-                                      ? l10n.translate('newest')
-                                      : l10n.translate('popularity')),
+                                        ? l10n.translate('newest')
+                                        : l10n.translate('popularity')),
                               style: GoogleFonts.dmSans(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -548,188 +574,69 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Builder(
-                  builder: (context) {
-                    final displayResults = _getSortedResults(state.results);
-                    return ListView.separated(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final results = _getSortedResults(state.results);
+
+                    return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: displayResults.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      gridDelegate: screenroomMediaGridDelegate(
+                      context,
+                      availableWidth: constraints.maxWidth,
+                      columns: 2,
+                    ),
+                      itemCount: results.length,
                       itemBuilder: (context, index) {
-                        final item = displayResults[index];
-                    final isPerson =
-                        item.mediaKind == 'person' || item.profilePath != null;
-                    final heroTag =
-                        'search-${item.mediaKind}-${item.id}-$index';
-                    final imageUrl = item.posterPath != null
-                        ? 'https://image.tmdb.org/t/p/w342${item.posterPath}'
-                        : (item.profilePath != null
-                              ? 'https://image.tmdb.org/t/p/w185${item.profilePath}'
-                              : null);
-
-                    return BouncyPressable(
-                      onTap: () {
-                        if (isPerson) {
-                          context.push('/person/${item.id}');
-                        } else {
-                          context.push(
-                            '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-                          );
-                        }
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color:
-                              theme.cardTheme.color ?? theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.20 : 0.04,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
+                        final item = results[index];
+                        final isPerson =
+                            item.mediaKind == 'person' ||
+                            item.profilePath != null;
+                        final heroTag =
+                            'search-' +
+                            item.mediaKind +
+                            '-' +
+                            item.id.toString() +
+                            '-' +
+                            index.toString();
+                        final path = isPerson
+                            ? item.profilePath
+                            : item.posterPath;
+                        return ScreenroomMediaTile(
+                          title: item.displayTitle,
+                          metadata: [
+                            if (item.year != null) item.year.toString(),
+                            l10n.translate(
+                              isPerson
+                                  ? 'people'
+                                  : item.mediaKind == 'tv'
+                                  ? 'tv_shows'
+                                  : 'movies',
                             ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: theme.colorScheme.outlineVariant
-                                          .withValues(alpha: 0.5),
-                                    ),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: imageUrl != null
-                                        ? Hero(
-                                            tag: heroTag,
-                                            child: AppCachedImage(
-                                              imageUrl: imageUrl,
-                                              fit: BoxFit.cover,
-                                            ),
-                                          )
-                                        : Container(
-                                            color: theme
-                                                .colorScheme
-                                                .surfaceContainerHighest,
-                                            child: Icon(
-                                              isPerson
-                                                  ? Icons.person_rounded
-                                                  : Icons.movie_outlined,
-                                              color: theme.colorScheme.onSurface
-                                                  .withValues(alpha: 0.4),
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.displayTitle,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.spaceGrotesk(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.3,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  theme.colorScheme.secondary,
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              isPerson
-                                                  ? 'Person'
-                                                  : (item.mediaKind == 'tv'
-                                                        ? 'TV Series'
-                                                        : 'Movie'),
-                                              style: GoogleFonts.dmSans(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSurface
-                                                    .withValues(alpha: 0.7),
-                                              ),
-                                            ),
-                                          ),
-                                          if (item.year != null) ...[
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              '${item.year}',
-                                              style: GoogleFonts.dmSans(
-                                                fontSize: 12,
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSurface
-                                                    .withValues(alpha: 0.55),
-                                              ),
-                                            ),
-                                          ],
-                                          if (!isPerson &&
-                                              item.voteAverage > 0) ...[
-                                            const SizedBox(width: 8),
-                                            const Icon(
-                                              Icons.star_rounded,
-                                              size: 14,
-                                              color: Color(0xFFFFC107),
-                                            ),
-                                            const SizedBox(width: 2),
-                                            Text(
-                                              item.voteAverage.toStringAsFixed(
-                                                1,
-                                              ),
-                                              style: GoogleFonts.dmSans(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
+                          ].join(' · '),
+                          imageUrl: path == null
+                              ? null
+                              : 'https://image.tmdb.org/t/p/w342' + path,
+                          heroTag: isPerson ? null : heroTag,
+                          rating: isPerson ? null : item.voteAverage,
+                          placeholderIcon: isPerson
+                              ? Icons.person_outline_rounded
+                              : Icons.movie_outlined,
+                          onTap: () {
+                            if (isPerson) {
+                              context.push('/person/' + item.id.toString());
+                            } else {
+                              context.push(
+                                '/details/' +
+                                    item.mediaKind +
+                                    '/' +
+                                    item.id.toString() +
+                                    '?heroTag=' +
+                                    Uri.encodeComponent(heroTag),
+                              );
+                            }
+                          },
+                        );
                       },
                     );
                   },
@@ -754,4 +661,3 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 }
-

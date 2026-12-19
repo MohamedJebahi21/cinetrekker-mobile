@@ -8,12 +8,20 @@ import '../../../core/models/media_models.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
-import '../../../shared/widgets/app_cached_image.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import 'discover_controller.dart';
 
+const _earliestCatalogYear = 1870;
+int get _latestCatalogYear => DateTime.now().year + 5;
+RangeValues get _fullYearRange => RangeValues(
+  _earliestCatalogYear.toDouble(), _latestCatalogYear.toDouble(),
+);
+
 class DiscoverScreen extends ConsumerStatefulWidget {
-  const DiscoverScreen({super.key});
+  const DiscoverScreen({super.key, this.initialMediaType = 'movie'});
+
+  final String initialMediaType;
 
   @override
   ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -21,25 +29,21 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   final _scrollController = ScrollController();
-  String _mediaType = 'movie';
+  late String _mediaType = widget.initialMediaType == 'tv' ? 'tv' : 'movie';
 
   // Filter state (Phase 2.3)
-  RangeValues _yearRange = const RangeValues(1970, 2026);
+  RangeValues _yearRange = _fullYearRange;
   double _minRating = 0;
   final Set<int> _selectedGenreIds = {};
 
   Map<String, String> _buildFilterParams() {
     final params = <String, String>{'sort_by': 'popularity.desc'};
-    if (_yearRange.start > 1970 || _yearRange.end < 2026) {
-      if (_mediaType == 'movie') {
-        params['primary_release_date.gte'] =
-            '${_yearRange.start.round()}-01-01';
-        params['primary_release_date.lte'] =
-            '${_yearRange.end.round()}-12-31';
-      } else {
-        params['first_air_date.gte'] = '${_yearRange.start.round()}-01-01';
-        params['first_air_date.lte'] = '${_yearRange.end.round()}-12-31';
-      }
+    final dateKey = _mediaType == 'movie' ? 'primary_release_date' : 'first_air_date';
+    if (_yearRange.start > _earliestCatalogYear) {
+      params['$dateKey.gte'] = '${_yearRange.start.round()}-01-01';
+    }
+    if (_yearRange.end < _latestCatalogYear) {
+      params['$dateKey.lte'] = '${_yearRange.end.round()}-12-31';
     }
     if (_minRating > 0) {
       params['vote_average.gte'] = _minRating.toStringAsFixed(1);
@@ -52,8 +56,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 
   bool get _hasActiveFilters =>
-      _yearRange.start > 1970 ||
-      _yearRange.end < 2026 ||
+      _yearRange.start > _earliestCatalogYear ||
+      _yearRange.end < _latestCatalogYear ||
       _minRating > 0 ||
       _selectedGenreIds.isNotEmpty;
 
@@ -62,10 +66,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     super.initState();
     _scrollController.addListener(_maybeLoadMore);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(discoverControllerProvider.notifier).load(
-            mediaType: _mediaType,
-            params: _buildFilterParams(),
-          );
+      ref
+          .read(discoverControllerProvider.notifier)
+          .load(mediaType: _mediaType, params: _buildFilterParams());
     });
   }
 
@@ -95,7 +98,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       if (previous == null || previous == next) return;
       ref
           .read(discoverControllerProvider.notifier)
-          .load(mediaType: _mediaType, language: next, params: _buildFilterParams());
+          .load(
+            mediaType: _mediaType,
+            language: next,
+            params: _buildFilterParams(),
+          );
     });
 
     return Scaffold(
@@ -178,7 +185,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     child: BouncyPressable(
                       onTap: () {
                         Haptics.tabSwitch();
-                        setState(() => _mediaType = type);
+                        if (_mediaType == type) return;
+                        setState(() {
+                          _mediaType = type;
+                          _selectedGenreIds.clear();
+                        });
                         ref
                             .read(discoverControllerProvider.notifier)
                             .load(
@@ -228,38 +239,49 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Quick Category Shortcuts (Genres, Decades, Awards, Recommendations)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _CategoryChip(
-                    icon: Icons.category_outlined,
-                    label: 'Genres',
-                    onTap: () => context.push('/genres'),
+            // Artwork links to the existing discovery collections.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final categories = [
+                  ('Genres', Icons.category_outlined, '/genres'),
+                  ('Decades', Icons.history_edu_outlined, '/decades'),
+                  ('Awards', Icons.emoji_events_outlined, '/awards'),
+                  (
+                    'Picks For You',
+                    Icons.recommend_outlined,
+                    '/recommendations',
                   ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    icon: Icons.history_edu_outlined,
-                    label: 'Decades',
-                    onTap: () => context.push('/decades'),
+                ];
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent:
+                        92 * MediaQuery.textScalerOf(context).scale(14) / 14,
                   ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    icon: Icons.emoji_events_outlined,
-                    label: 'Awards',
-                    onTap: () => context.push('/awards'),
-                  ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    icon: Icons.recommend_outlined,
-                    label: 'Picks For You',
-                    onTap: () => context.push('/recommendations'),
-                  ),
-                ],
-              ),
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final category = categories[index];
+                    final item = state.items.isEmpty
+                        ? null
+                        : state.items[index % state.items.length];
+                    final path = item?.backdropPath ?? item?.posterPath;
+                    return ScreenroomCategoryCard(
+                      title: category.$1,
+                      icon: category.$2,
+                      imageUrl: path == null
+                          ? null
+                          : 'https://image.tmdb.org/t/p/w780' + path,
+                      onTap: () => context.push(category.$3),
+                    );
+                  },
+                );
+              },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
 
             if (state.isLoading && state.items.isEmpty)
               const Center(
@@ -276,6 +298,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     .load(
                       mediaType: _mediaType,
                       language: ref.read(tmdbLanguageProvider),
+                      params: _buildFilterParams(),
                     ),
               )
             else if (state.items.isEmpty)
@@ -327,155 +350,66 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
               )
             else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: state.items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final item = state.items[index];
-                  final heroTag =
-                      'discover-${item.mediaKind}-${item.id}-$index';
-                  final posterUrl = item.posterPath != null
-                      ? 'https://image.tmdb.org/t/p/w342${item.posterPath}'
-                      : null;
+              LayoutBuilder(
+                builder: (context, constraints) {
 
-                  return BouncyPressable(
-                    onTap: () => context.push(
-                      '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: screenroomMediaGridDelegate(
+                      context,
+                      availableWidth: constraints.maxWidth,
+                      columns: 2,
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: theme.cardTheme.color ?? theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: theme.colorScheme.outlineVariant,
-                          width: 1,
+                    itemCount: state.items.length,
+                    itemBuilder: (context, index) {
+                      final item = state.items[index];
+                      final heroTag =
+                          'discover-' +
+                          item.mediaKind +
+                          '-' +
+                          item.id.toString() +
+                          '-' +
+                          index.toString();
+                      final path = item.posterPath;
+                      return ScreenroomMediaTile(
+                        title: item.displayTitle,
+                        metadata: [
+                          if (item.year != null) item.year.toString(),
+                          if (item.mediaKind == 'tv')
+                            l10n.translate('tv_shows')
+                          else
+                            l10n.translate('movies'),
+                        ].join(' · '),
+                        imageUrl: path == null
+                            ? null
+                            : 'https://image.tmdb.org/t/p/w342' + path,
+                        heroTag: heroTag,
+                        rating: item.voteAverage,
+                        onTap: () => context.push(
+                          '/details/' +
+                              item.mediaKind +
+                              '/' +
+                              item.id.toString() +
+                              '?heroTag=' +
+                              Uri.encodeComponent(heroTag),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: isDark ? 0.20 : 0.04,
-                            ),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 72,
-                                height: 105,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: theme.colorScheme.outlineVariant
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: posterUrl != null
-                                      ? Hero(
-                                          tag: heroTag,
-                                          child: AppCachedImage(
-                                            imageUrl: posterUrl,
-                                            fit: BoxFit.cover,
-                                          ),
-                                        )
-                                      : Container(
-                                          color: theme
-                                              .colorScheme
-                                              .surfaceContainerHighest,
-                                          child: const Icon(
-                                            Icons.movie_outlined,
-                                          ),
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.displayTitle,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.spaceGrotesk(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.3,
-                                        color: theme.colorScheme.onSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        if (item.year != null)
-                                          Text(
-                                            '${item.year}',
-                                            style: GoogleFonts.dmSans(
-                                              fontSize: 12.5,
-                                              color: theme.colorScheme.onSurface
-                                                  .withValues(alpha: 0.6),
-                                            ),
-                                          ),
-                                        if (item.voteAverage > 0) ...[
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.star_rounded,
-                                            size: 15,
-                                            color: Color(0xFFFFC107),
-                                          ),
-                                          const SizedBox(width: 2),
-                                          Text(
-                                            item.voteAverage.toStringAsFixed(1),
-                                            style: GoogleFonts.dmSans(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700,
-                                              color:
-                                                  theme.colorScheme.onSurface,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    if ((item.overview ?? '').isNotEmpty) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        item.overview!,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.dmSans(
-                                          fontSize: 12,
-                                          height: 1.4,
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.65),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
+                      );
+                    },
+                  );
                 },
               ),
 
+            if (!state.isLoading && state.hasMore && state.items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: OutlinedButton(
+                    onPressed: () => ref.read(discoverControllerProvider.notifier).loadMore(),
+                    child: Text(l10n.translate('load_more')),
+                  ),
+                ),
+              ),
             if (state.isLoading && state.items.isNotEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
@@ -513,7 +447,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ..clear()
               ..addAll(genreIds);
           });
-          ref.read(discoverControllerProvider.notifier).load(
+          ref
+              .read(discoverControllerProvider.notifier)
+              .load(
                 mediaType: _mediaType,
                 language: ref.read(tmdbLanguageProvider),
                 params: _buildFilterParams(),
@@ -521,11 +457,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         },
         onReset: () {
           setState(() {
-            _yearRange = const RangeValues(1970, 2026);
+            _yearRange = _fullYearRange;
             _minRating = 0;
             _selectedGenreIds.clear();
           });
-          ref.read(discoverControllerProvider.notifier).load(
+          ref
+              .read(discoverControllerProvider.notifier)
+              .load(
                 mediaType: _mediaType,
                 language: ref.read(tmdbLanguageProvider),
                 params: _buildFilterParams(),
@@ -536,50 +474,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ActionChip(
-      onPressed: onTap,
-      avatar: Icon(icon, size: 16, color: theme.colorScheme.primary),
-      label: Text(
-        label,
-        style: GoogleFonts.dmSans(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: theme.colorScheme.onSurface,
-        ),
-      ),
-      backgroundColor: theme.cardTheme.color ?? theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Discover Filter Bottom Sheet (Phase 2.3)
-// ---------------------------------------------------------------------------
-
-typedef _FilterApplyCallback = void Function(
-  RangeValues yearRange,
-  double minRating,
-  Set<int> genreIds,
-);
+typedef _FilterApplyCallback =
+    void Function(RangeValues yearRange, double minRating, Set<int> genreIds);
 
 class _DiscoverFilterSheet extends StatefulWidget {
   const _DiscoverFilterSheet({
@@ -662,8 +558,7 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = widget.localizations;
-    final genres =
-        widget.mediaType == 'tv' ? _tvGenres : _movieGenres;
+    final genres = widget.mediaType == 'tv' ? _tvGenres : _movieGenres;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.75,
@@ -691,7 +586,11 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
             // Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   Text(
                     l10n.translate('filter_results'),
@@ -700,7 +599,6 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Spacer(),
                   TextButton(
                     onPressed: () {
                       widget.onReset();
@@ -726,9 +624,12 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
+                  Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                       Text(
                         _yearRange.start.round().toString(),
                         style: GoogleFonts.dmSans(
@@ -747,9 +648,9 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                   ),
                   RangeSlider(
                     values: _yearRange,
-                    min: 1970,
-                    max: 2026,
-                    divisions: 56,
+                    min: _earliestCatalogYear.toDouble(),
+                    max: _latestCatalogYear.toDouble(),
+                    divisions: _latestCatalogYear - _earliestCatalogYear,
                     labels: RangeLabels(
                       _yearRange.start.round().toString(),
                       _yearRange.end.round().toString(),
@@ -805,8 +706,9 @@ class _DiscoverFilterSheetState extends State<_DiscoverFilterSheet> {
                             }
                           });
                         },
-                        selectedColor:
-                            theme.colorScheme.primary.withValues(alpha: 0.18),
+                        selectedColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.18,
+                        ),
                         checkmarkColor: theme.colorScheme.primary,
                         labelStyle: GoogleFonts.dmSans(
                           fontWeight: FontWeight.w600,

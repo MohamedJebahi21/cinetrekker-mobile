@@ -27,7 +27,29 @@ class UserLibraryRepository {
   /// Public hook to trigger an offline queue flush when connectivity returns
   Future<void> flushMutationQueue() => _flushMutationQueue();
 
-  Future<void> _flushMutationQueue() async {
+  Future<void>? _flushFuture;
+
+  Future<void> _flushMutationQueue() {
+    return _flushFuture ??= _flushQueue().whenComplete(() => _flushFuture = null);
+  }
+
+  Future<void> _syncCommentRating(int mediaId, String mediaType, double? rating) async {
+    try {
+      await _supabaseRestApi.updateRows(
+        'comments',
+        <String, dynamic>{'rating': rating},
+        equals: <String, dynamic>{
+          'user_id': _userId,
+          'media_id': mediaId,
+          'media_type': mediaType,
+        },
+      );
+    } catch (_) {
+      // A review may be unavailable while offline. The watched record remains authoritative.
+    }
+  }
+
+  Future<void> _flushQueue() async {
     if (!_isSignedIn) return;
     final queue = await OfflineMutationQueue.instance.getQueueForUser(_userId);
     if (queue.isEmpty) return;
@@ -63,7 +85,7 @@ class UserLibraryRepository {
               'user_id': _userId,
               'media_id': p['media_id'],
               'media_type': p['media_type'],
-              if (p['rating'] != null) 'rating': p['rating'],
+              if (p.containsKey('rating')) 'rating': p['rating'],
               if (p['note'] != null) 'note': p['note'],
               if (p['status'] != null) 'status': p['status'],
               if (p['watched_at'] != null) 'watched_at': p['watched_at'],
@@ -73,6 +95,10 @@ class UserLibraryRepository {
               if (p['vote_average'] != null) 'vote_average': p['vote_average'],
               if (p['release_date'] != null) 'release_date': p['release_date'],
             }, onConflict: 'user_id,media_id,media_type');
+            if (p.containsKey('rating')) {
+              await _syncCommentRating(p['media_id'] as int, p['media_type'] as String,
+                  (p['rating'] as num?)?.toDouble());
+            }
             break;
           case OfflineMutationType.removeFromWatched:
             final p = mutation.payload;
@@ -141,6 +167,12 @@ class UserLibraryRepository {
       return _localStorage.readList(_guestWatchlistKey);
     }
 
+    await _flushMutationQueue();
+    final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
+    if (pending.any((m) => m.type == OfflineMutationType.addToWatchlist ||
+        m.type == OfflineMutationType.removeFromWatchlist)) {
+      return _localStorage.readList(_watchlistCacheKey);
+    }
     try {
       final rows = await _supabaseRestApi.selectRows(
         'user_watchlist',
@@ -148,19 +180,8 @@ class UserLibraryRepository {
         orderBy: 'added_at',
         descending: true,
       );
-      final items = rows
-          .map(
-            (row) => UserMediaItem(
-              id: row['id']?.toString() ?? '',
-              mediaId: (row['media_id'] as num?)?.toInt() ?? 0,
-              mediaType: row['media_type'] as String? ?? 'movie',
-              userId: row['user_id'] as String? ?? '',
-              addedAt: row['added_at'] as String? ?? '',
-            ),
-          )
-          .toList(growable: false);
+      final items = rows.map(UserMediaItem.fromJson).toList(growable: false);
       await _localStorage.writeList(_watchlistCacheKey, items);
-      unawaited(_flushMutationQueue());
       return items;
     } catch (_) {
       final list = await _localStorage.readList(_watchlistCacheKey);
@@ -174,6 +195,12 @@ class UserLibraryRepository {
       return _localStorage.readList(_guestWatchedKey);
     }
 
+    await _flushMutationQueue();
+    final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
+    if (pending.any((m) => m.type == OfflineMutationType.addToWatched ||
+        m.type == OfflineMutationType.removeFromWatched)) {
+      return _localStorage.readList(_watchedCacheKey);
+    }
     try {
       final rows = await _supabaseRestApi.selectRows(
         'user_watched',
@@ -181,23 +208,8 @@ class UserLibraryRepository {
         orderBy: 'watched_at',
         descending: true,
       );
-      final items = rows
-          .map(
-            (row) => UserMediaItem(
-              id: row['id']?.toString() ?? '',
-              mediaId: (row['media_id'] as num?)?.toInt() ?? 0,
-              mediaType: row['media_type'] as String? ?? 'movie',
-              userId: row['user_id'] as String? ?? '',
-              rating: (row['rating'] as num?)?.toDouble(),
-              note: row['note'] as String?,
-              status: row['status'] as String?,
-              addedAt: row['watched_at'] as String? ?? '',
-              watchedAt: row['watched_at'] as String?,
-            ),
-          )
-          .toList(growable: false);
+      final items = rows.map(UserMediaItem.fromJson).toList(growable: false);
       await _localStorage.writeList(_watchedCacheKey, items);
-      unawaited(_flushMutationQueue());
       return items;
     } catch (_) {
       final list = await _localStorage.readList(_watchedCacheKey);
@@ -316,29 +328,29 @@ class UserLibraryRepository {
     double? voteAverage,
     String? releaseDate,
   }) async {
+    final cacheKey = _isSignedIn ? _watchedCacheKey : _guestWatchedKey;
+    final cached = await _localStorage.readList(cacheKey);
+    final existing = cached.where((item) =>
+        item.mediaId == mediaId && item.mediaType == mediaType).firstOrNull;
+    final now = DateTime.now().toIso8601String();
     final item = UserMediaItem(
-      id: '$mediaType-$mediaId',
+      id: existing?.id ?? '$mediaType-$mediaId',
       mediaId: mediaId,
       mediaType: mediaType,
       userId: _userId ?? 'guest',
       rating: rating,
-      note: note,
-      status: status ?? 'completed',
-      addedAt: DateTime.now().toIso8601String(),
-      watchedAt: DateTime.now().toIso8601String(),
-      title: title,
-      posterPath: posterPath,
-      backdropPath: backdropPath,
-      voteAverage: voteAverage,
-      releaseDate: releaseDate,
+      note: note ?? existing?.note,
+      status: status ?? existing?.status ?? 'completed',
+      addedAt: existing?.addedAt ?? now,
+      watchedAt: existing?.watchedAt ?? now,
+      title: title ?? existing?.title,
+      posterPath: posterPath ?? existing?.posterPath,
+      backdropPath: backdropPath ?? existing?.backdropPath,
+      voteAverage: voteAverage ?? existing?.voteAverage,
+      releaseDate: releaseDate ?? existing?.releaseDate,
     );
-
-    final cacheKey = _isSignedIn ? _watchedCacheKey : _guestWatchedKey;
-    final next = [...await _localStorage.readList(cacheKey)]
-      ..removeWhere(
-        (existing) =>
-            existing.mediaId == mediaId && existing.mediaType == mediaType,
-      )
+    final next = [...cached]
+      ..removeWhere((entry) => entry.mediaId == mediaId && entry.mediaType == mediaType)
       ..add(item);
     await _localStorage.writeList(cacheKey, next);
 
@@ -350,8 +362,8 @@ class UserLibraryRepository {
         'media_id': mediaId,
         'media_type': mediaType,
         'rating': rating,
-        'note': note,
-        'status': status ?? 'completed',
+        'note': item.note,
+        'status': item.status,
         'watched_at': item.watchedAt,
         if (title != null) 'title': title,
         if (posterPath != null) 'poster_path': posterPath,
@@ -359,6 +371,7 @@ class UserLibraryRepository {
         if (voteAverage != null) 'vote_average': voteAverage,
         if (releaseDate != null) 'release_date': releaseDate,
       }, onConflict: 'user_id,media_id,media_type');
+      await _syncCommentRating(mediaId, mediaType, rating);
     } catch (_) {
       await OfflineMutationQueue.instance.enqueue(
         OfflineMutationType.addToWatched,
@@ -366,8 +379,8 @@ class UserLibraryRepository {
           'media_id': mediaId,
           'media_type': mediaType,
           'rating': rating,
-          'note': note,
-          'status': status ?? 'completed',
+          'note': item.note,
+          'status': item.status,
           'watched_at': item.watchedAt,
           if (title != null) 'title': title,
           if (posterPath != null) 'poster_path': posterPath,
@@ -464,6 +477,15 @@ class UserLibraryRepository {
     if (!_isSignedIn) {
       return _localStorage.readFollowedShows(_guestFollowedShowsKey);
     }
+    final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
+    if (pending.any((item) => const {
+      OfflineMutationType.followShow,
+      OfflineMutationType.unfollowShow,
+      OfflineMutationType.markEpisodeWatched,
+      OfflineMutationType.unmarkEpisodeWatched,
+    }.contains(item.type))) {
+      return _localStorage.readFollowedShows(_followedShowsCacheKey);
+    }
 
     try {
       final rows = await _supabaseRestApi.selectRows(
@@ -492,6 +514,15 @@ class UserLibraryRepository {
         return list.where((ep) => ep.showId == showId).toList(growable: false);
       }
       return list;
+    }
+    final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
+    if (pending.any((item) =>
+        item.type == OfflineMutationType.markEpisodeWatched ||
+        item.type == OfflineMutationType.unmarkEpisodeWatched)) {
+      final list = await _localStorage.readWatchedEpisodes(_watchedEpisodesCacheKey);
+      return showId == null
+          ? list
+          : list.where((episode) => episode.showId == showId).toList(growable: false);
     }
 
     try {

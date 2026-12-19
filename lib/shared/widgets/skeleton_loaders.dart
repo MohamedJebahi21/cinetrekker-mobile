@@ -81,6 +81,72 @@ class _AppSkeletonBoxState extends State<AppSkeletonBox>
   }
 }
 
+class HomeHeroSkeleton extends StatelessWidget {
+  const HomeHeroSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(32) - 32;
+    final height = 310.0 + (textScale * 2).clamp(0.0, 110.0);
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AppSkeletonBox(width: double.infinity, height: height),
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, theme.scaffoldBackgroundColor],
+                  stops: const [0.25, 1],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppSkeletonBox(
+                  width: 72,
+                  height: 18,
+                  borderRadius: BorderRadius.all(Radius.circular(9)),
+                ),
+                const SizedBox(height: 10),
+                const AppSkeletonBox(
+                  width: 190,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                ),
+                const SizedBox(height: 8),
+                const AppSkeletonBox(
+                  width: 115,
+                  height: 14,
+                  borderRadius: BorderRadius.all(Radius.circular(4)),
+                ),
+                const SizedBox(height: 14),
+                const AppSkeletonBox(
+                  width: 220,
+                  height: 42,
+                  borderRadius: BorderRadius.all(Radius.circular(11)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class PosterRailSkeleton extends StatelessWidget {
   const PosterRailSkeleton({super.key, this.itemCount = 4});
 
@@ -98,7 +164,7 @@ class PosterRailSkeleton extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 260,
+          height: 236,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const NeverScrollableScrollPhysics(),
@@ -106,24 +172,24 @@ class PosterRailSkeleton extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               return SizedBox(
-                width: 160,
+                width: 130,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const AppSkeletonBox(
-                      width: 160,
-                      height: 240,
-                      borderRadius: BorderRadius.all(Radius.circular(18)),
+                      width: 130,
+                      height: 180,
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
                     ),
                     const SizedBox(height: 8),
                     const AppSkeletonBox(
-                      width: 140,
+                      width: 110,
                       height: 14,
                       borderRadius: BorderRadius.all(Radius.circular(4)),
                     ),
                     const SizedBox(height: 6),
                     AppSkeletonBox(
-                      width: index.isEven ? 110 : 90,
+                      width: index.isEven ? 90 : 70,
                       height: 14,
                       borderRadius: BorderRadius.circular(4),
                     ),

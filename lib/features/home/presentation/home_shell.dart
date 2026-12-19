@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../core/auth/auth_controller.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/media_models.dart';
 import '../../../core/errors/app_error_messages.dart';
@@ -14,6 +13,7 @@ import '../../../shared/widgets/animated_content_switcher.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../../../shared/widgets/skeleton_loaders.dart';
 import '../../../shared/widgets/app_cached_image.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../tv_tracking/presentation/tv_tracking_controller.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../watchlist/data/user_library_repository.dart';
@@ -34,14 +34,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final state = ref.watch(homeControllerProvider);
     final l10n = ref.watch(appLocalizationsProvider);
-    final authState = ref.watch(authControllerProvider);
 
     ref.listen<AsyncValue<bool>>(connectivityProvider, (previous, next) {
       if (previous?.valueOrNull == false && next.valueOrNull == true) {
         unawaited(ref.read(userLibraryRepositoryProvider).flushMutationQueue());
       }
     });
-    final user = authState.valueOrNull?.user;
     final theme = Theme.of(context);
 
     return AnimatedContentSwitcher(
@@ -50,20 +48,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           key: const ValueKey('home-loading'),
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // Hero skeleton
-            SliverToBoxAdapter(
-              child: Container(
-                height: 420,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: const Center(
-                  child: AppSkeletonBox(
-                    width: double.infinity,
-                    height: 420,
-                    borderRadius: BorderRadius.zero,
-                  ),
-                ),
-              ),
-            ),
+            const SliverToBoxAdapter(child: HomeHeroSkeleton()),
             for (var i = 0; i < 4; i++)
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -124,13 +109,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
                 ),
 
-                // 2. Continue Watching (Always present matching website)
-                SliverToBoxAdapter(
-                  child: _ContinueWatchingSection(
-                    items: feed.continueWatching,
-                    onItemTap: (item) => context.push('/details/tv/${item.id}'),
+                if (feed.continueWatching.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _ContinueWatchingSection(
+                      title: l10n.translate('continue_watching_title'),
+                      items: feed.continueWatching,
+                      onItemTap: (item) =>
+                          context.push('/details/tv/${item.id}'),
+                    ),
                   ),
-                ),
 
                 // Recently Watched
                 if (feed.watched.isNotEmpty) ...[
@@ -151,8 +138,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
                           children: [
                             Text(
                               'Trending',
@@ -173,7 +162,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                   color: theme.colorScheme.outlineVariant,
                                 ),
                               ),
-                              child: Row(
+                              child: Wrap(
                                 children: [
                                   _ToggleChip(
                                     label: 'Today',
@@ -195,15 +184,53 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                         ),
                         const SizedBox(height: 14),
                         _HorizontalPosterRail(
+                          railId: 'trending',
                           items: trendingItems,
                           onTap: (item, heroTag) => context.push(
                             '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                          ),
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => context.push('/trending?window=$_trendingWindow'),
+                            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                            label: Text(l10n.translate('load_more')),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
+
+                // Separate entry points keep both full catalogs easy to browse.
+                for (final catalog in [
+                  (feed.popularMovies, 'popular_movies', 'movie'),
+                  (feed.popularTv, 'popular_tv', 'tv'),
+                ])
+                  if (catalog.$1.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _SectionContainer(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _SectionHeaderWithAction(
+                              title: l10n.translate(catalog.$2),
+                              actionLabel: l10n.translate('load_more'),
+                              onAction: () => context.go('/discover?type=${catalog.$3}'),
+                            ),
+                            const SizedBox(height: 12),
+                            _HorizontalPosterRail(
+                              railId: 'popular-${catalog.$3}',
+                              items: catalog.$1,
+                              onTap: (item, heroTag) => context.push(
+                                '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
 
                 // 4. In Theaters / Now Playing
                 if (feed.nowPlaying.isNotEmpty) ...[
@@ -219,6 +246,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           ),
                           const SizedBox(height: 12),
                           _HorizontalPosterRail(
+                            railId: 'theaters',
                             items: feed.nowPlaying,
                             onTap: (item, heroTag) => context.push(
                               '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
@@ -244,6 +272,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           ),
                           const SizedBox(height: 12),
                           _HorizontalPosterRail(
+                            railId: 'watchlist',
                             items: feed.watchlistPreview,
                             onTap: (item, heroTag) => context.push(
                               '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
@@ -270,6 +299,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           ),
                           const SizedBox(height: 12),
                           _HorizontalPosterRail(
+                            railId: 'genre',
                             items: feed.genreSuggestions,
                             onTap: (item, heroTag) => context.push(
                               '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
@@ -281,13 +311,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
                 ],
 
-                // 7. Quest Hub / Milestone banner matching website
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                    child: _QuestBanner(user: user),
-                  ),
-                ),
               ],
             ),
           );
@@ -328,31 +351,10 @@ class _SectionHeaderWithAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        BouncyPressable(
-          onTap: onAction,
-          child: Text(
-            actionLabel,
-            style: GoogleFonts.dmSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-        ),
-      ],
+    return ScreenroomSectionHeading(
+      title: title,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 }
@@ -413,10 +415,12 @@ class _ToggleChip extends StatelessWidget {
 
 class _ContinueWatchingSection extends StatelessWidget {
   const _ContinueWatchingSection({
+    required this.title,
     required this.items,
     required this.onItemTap,
   });
 
+  final String title;
   final List<TmdbMedia> items;
   final void Function(TmdbMedia item) onItemTap;
 
@@ -466,7 +470,7 @@ class _ContinueWatchingSection extends StatelessWidget {
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
-                              'Continue Watching',
+                              title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.spaceGrotesk(
@@ -562,106 +566,21 @@ class _ContinueWatchingSection extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // Content: Active Cards OR Empty State Panel
-            if (items.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 24,
-                  horizontal: 16,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.2),
-                    style: BorderStyle.solid,
-                  ),
-                  color: isDark
-                      ? Colors.black.withValues(alpha: 0.25)
-                      : Colors.black.withValues(alpha: 0.02),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.25,
-                          ),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.tv_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Nothing to continue yet',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Once you start a series, the next episode will appear here for fast access.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.dmSans(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      onPressed: () => context.push('/search'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.search_rounded, size: 15),
-                      label: Text(
-                        'Find a show to start',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              SizedBox(
-                height: 250,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _ContinueWatchingCard(
-                      item: item,
-                      onTap: () => onItemTap(item),
-                    );
-                  },
-                ),
+            SizedBox(
+              height: 300 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0.0, 32.0) * 6,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return _ContinueWatchingCard(
+                    item: item,
+                    onTap: () => onItemTap(item),
+                  );
+                },
               ),
+            ),
           ],
         ),
       ),
@@ -669,14 +588,48 @@ class _ContinueWatchingSection extends StatelessWidget {
   }
 }
 
-class _ContinueWatchingCard extends ConsumerWidget {
+class _ContinueWatchingCard extends ConsumerStatefulWidget {
   const _ContinueWatchingCard({required this.item, required this.onTap});
 
   final TmdbMedia item;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ContinueWatchingCard> createState() => _ContinueWatchingCardState();
+}
+
+class _ContinueWatchingCardState extends ConsumerState<_ContinueWatchingCard> {
+  bool _marking = false;
+
+  Future<void> _markNext(TmdbEpisode next) async {
+    if (_marking) return;
+    setState(() => _marking = true);
+    final l10n = ref.read(appLocalizationsProvider);
+    final item = widget.item;
+    try {
+      await ref.read(tvTrackingControllerProvider.notifier).markEpisodeWatched(
+        showId: item.id, seasonNumber: next.seasonNumber,
+        episodeNumber: next.episodeNumber, episodeName: next.name,
+        airDate: next.airDate, showName: item.displayTitle,
+        posterPath: item.posterPath,
+      );
+      Haptics.markWatched();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.translate('episode_marked_watched'))),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.translate('could_not_update_history'))),
+      );
+    } finally {
+      if (mounted) setState(() => _marking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final onTap = widget.onTap;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final backdropUrl = item.backdropPath != null
@@ -685,10 +638,8 @@ class _ContinueWatchingCard extends ConsumerWidget {
               ? 'https://image.tmdb.org/t/p/w500${item.posterPath}'
               : null);
 
+    final nextEpisode = ref.watch(nextEpisodeForShowProvider(item.id));
     final tvState = ref.watch(tvTrackingControllerProvider);
-    final followed = tvState.followedShows
-        .where((s) => s.showId == item.id)
-        .firstOrNull;
     final watchedList =
         tvState.watchedEpisodes.where((ep) => ep.showId == item.id).toList()
           ..sort((a, b) {
@@ -701,27 +652,11 @@ class _ContinueWatchingCard extends ConsumerWidget {
             return bWatchedAt.compareTo(aWatchedAt);
           });
 
-    String nextEpisodeLabel = 'Tap to resume episode';
-    double progressValue = 0.35;
-
-    if (followed?.lastWatchedSeason != null &&
-        followed?.lastWatchedEpisode != null) {
-      final s = followed!.lastWatchedSeason!;
-      final e = followed.lastWatchedEpisode! + 1;
-      nextEpisodeLabel = 'Season $s · Episode $e';
-      progressValue =
-          ((followed.lastWatchedEpisode ?? 1) /
-                  ((followed.lastWatchedEpisode ?? 1) + 4))
-              .clamp(0.15, 0.95);
-    } else if (watchedList.isNotEmpty) {
-      final lastWatched = watchedList.first;
-      nextEpisodeLabel =
-          'Season ${lastWatched.seasonNumber} · Episode ${lastWatched.episodeNumber + 1}';
-      progressValue = (watchedList.length / (watchedList.length + 3)).clamp(
-        0.15,
-        0.95,
-      );
-    }
+    final next = nextEpisode.isLoading ? null : nextEpisode.valueOrNull;
+    final nextEpisodeLabel = next == null
+        ? 'Next Up'
+        : 'Season ${next.seasonNumber} · Episode ${next.episodeNumber}';
+    final progressValue = (watchedList.length / (watchedList.length + 3)).clamp(0.15, 0.95);
 
     return BouncyPressable(
       onTap: onTap,
@@ -881,6 +816,19 @@ class _ContinueWatchingCard extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    TextButton.icon(
+                      onPressed: _marking
+                          ? null
+                          : nextEpisode.hasError
+                          ? () => ref.invalidate(nextEpisodeForShowProvider(item.id))
+                          : next == null ? null : () => _markNext(next),
+                      icon: _marking
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.check_circle_outline_rounded, size: 18),
+                      label: Text(ref.watch(appLocalizationsProvider).translate(
+                        nextEpisode.hasError ? 'try_again' : 'mark_next_episode',
+                      )),
+                    ),
                   ],
                 ),
               ),
@@ -897,7 +845,9 @@ class _ContinueWatchingCard extends ConsumerWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _HorizontalPosterRail extends StatelessWidget {
-  const _HorizontalPosterRail({required this.items, required this.onTap});
+  const _HorizontalPosterRail({required this.items, required this.onTap, required this.railId});
+
+  final String railId;
 
   final List<TmdbMedia> items;
   final void Function(TmdbMedia item, String heroTag) onTap;
@@ -908,14 +858,14 @@ class _HorizontalPosterRail extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return SizedBox(
-      height: 236,
+      height: 236 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0.0, 32.0) * 2.5,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final item = items[index];
-          final heroTag = 'home-poster-${item.mediaKind}-${item.id}-$index';
+          final heroTag = 'home-$railId-${item.mediaKind}-${item.id}-$index';
           final posterUrl = item.posterPath != null
               ? 'https://image.tmdb.org/t/p/w342${item.posterPath}'
               : null;
@@ -1067,15 +1017,25 @@ class _HomeHeroState extends ConsumerState<_HomeHero> {
   void initState() {
     super.initState();
     _pageController = PageController();
-    if (widget.items.isNotEmpty) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _timer?.cancel();
+    } else if (widget.items.length > 1) {
       _startTimer();
     }
   }
 
   void _startTimer() {
+    if (MediaQuery.disableAnimationsOf(context) || widget.items.length < 2)
+      return;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted || widget.items.isEmpty) return;
+      if (!mounted || !_pageController.hasClients || widget.items.isEmpty)
+        return;
       final next = (_currentIndex + 1) % widget.items.length;
       _pageController.animateToPage(
         next,
@@ -1095,367 +1055,85 @@ class _HomeHeroState extends ConsumerState<_HomeHero> {
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
-
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final item = widget.items[_currentIndex];
-    final watchlistState = ref.watch(watchlistControllerProvider);
-    final isInWatchlist = watchlistState.isInWatchlist(item.id, item.mediaKind);
-
+    final l10n = ref.watch(appLocalizationsProvider);
+    final watchlist = ref.watch(watchlistControllerProvider);
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final height = 310.0 + (scale - 1).clamp(0.0, 2.0) * 170 + (narrow ? 36 : 0);
     return Column(
       children: [
-        // Backdrop Image Slider
         SizedBox(
-          height: 250,
-          child: Stack(
-            children: [
-              PageView.builder(
-                controller: _pageController,
-                itemCount: widget.items.length,
-                onPageChanged: (idx) {
-                  setState(() => _currentIndex = idx);
-                  _startTimer();
-                },
-                itemBuilder: (context, idx) {
-                  final m = widget.items[idx];
-                  return GestureDetector(
-                    onTap: () => widget.onItemTap(m),
-                    child: AppCachedImage(
-                      imageUrl:
-                          'https://image.tmdb.org/t/p/w780${m.backdropPath}',
-                      fit: BoxFit.cover,
-                      errorIcon: Icons.movie_outlined,
-                    ),
-                  );
-                },
-              ),
-              // Gradient overlays
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.3),
-                        Colors.transparent,
-                        theme.scaffoldBackgroundColor,
-                      ],
-                      stops: const [0.0, 0.4, 1.0],
-                    ),
+          height: height,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: widget.items.length,
+            onPageChanged: (index) {
+              setState(() => _currentIndex = index);
+              _startTimer();
+            },
+            itemBuilder: (context, index) {
+              final item = widget.items[index];
+              final saved = watchlist.isInWatchlist(item.id, item.mediaKind);
+              return ScreenroomHero(
+                imageUrl: 'https://image.tmdb.org/t/p/w780${item.backdropPath}',
+                label: l10n.translate('featured'),
+                title: item.displayTitle,
+                metadata: [
+                  l10n.translate(
+                    item.mediaKind == 'tv' ? 'tv_shows' : 'movies',
                   ),
-                ),
-              ),
-              // Slide indicator bars at bottom of image
-              Positioned(
-                bottom: 8,
-                left: 20,
-                right: 20,
-                child: Row(
-                  children: List.generate(widget.items.length, (idx) {
-                    final isActive = idx == _currentIndex;
-                    return Expanded(
-                      child: Container(
-                        height: 3,
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? theme.colorScheme.primary
-                              : Colors.white.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Mobile Hero Card (.ct-hero-mobile-card style)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.cardTheme.color ?? theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant,
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Meta row
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.14,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'Weekly Spotlight',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      item.mediaKind == 'tv' ? 'TV Series' : 'Movie',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.72,
-                        ),
-                      ),
-                    ),
-                    if (item.year != null) ...[
-                      Text(
-                        ' · ${item.year}',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.72,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    if (item.voteAverage > 0)
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFFFC107),
-                            size: 15,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            item.voteAverage.toStringAsFixed(1),
-                            style: GoogleFonts.dmSans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Title
-                Text(
-                  item.displayTitle,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                if (item.overview != null && item.overview!.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    item.overview!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.dmSans(
-                      fontSize: 12.5,
-                      height: 1.5,
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.65,
-                      ),
-                    ),
-                  ),
+                  if (item.year != null) '${item.year}',
+                  if (item.voteAverage > 0)
+                    '${item.voteAverage.toStringAsFixed(1)} / 10',
                 ],
-                const SizedBox(height: 14),
-                // Actions
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => widget.onItemTap(item),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.primary,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 42),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Details',
-                          style: GoogleFonts.dmSans(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    BouncyPressable(
-                      onTap: () {
-                        ref
-                            .read(watchlistControllerProvider.notifier)
-                            .toggleWatchlist(
-                              mediaId: item.id,
-                              mediaType: item.mediaKind,
-                              title: item.displayTitle,
-                              posterPath: item.posterPath,
-                              backdropPath: item.backdropPath,
-                              voteAverage: item.voteAverage,
-                              releaseDate:
-                                  item.releaseDate ?? item.firstAirDate,
-                            );
-                      },
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: isInWatchlist
-                              ? theme.colorScheme.primary.withValues(
-                                  alpha: 0.15,
-                                )
-                              : theme.colorScheme.secondary,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isInWatchlist
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.outlineVariant,
-                          ),
-                        ),
-                        child: Icon(
-                          isInWatchlist
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          size: 18,
-                          color: isInWatchlist
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                primaryLabel: l10n.translate('view_details'),
+                listLabel: l10n.translate('watchlist'),
+                isSaved: saved,
+                onOpen: () => widget.onItemTap(item),
+                onToggleList: () {
+                  Haptics.buttonTap();
+                  ref
+                      .read(watchlistControllerProvider.notifier)
+                      .toggleWatchlist(
+                        mediaId: item.id,
+                        mediaType: item.mediaKind,
+                        title: item.displayTitle,
+                        posterPath: item.posterPath,
+                        backdropPath: item.backdropPath,
+                        voteAverage: item.voteAverage,
+                        releaseDate: item.releaseDate ?? item.firstAirDate,
+                      );
+                },
+              );
+            },
           ),
         ),
+        if (widget.items.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.items.length, (index) {
+                final active = index == _currentIndex;
+                return AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: active ? 22 : 6,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                );
+              }),
+            ),
+          ),
       ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Quest / Milestone Hub Banner
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _QuestBanner extends StatelessWidget {
-  const _QuestBanner({required this.user});
-
-  final dynamic user;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFD700).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-              ),
-            ),
-            child: const Icon(
-              Icons.emoji_events_rounded,
-              color: Color(0xFFFFB300),
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'CineQuests & Trophies',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Complete monthly challenges and level up your rank.',
-                  style: GoogleFonts.dmSans(
-                    fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton.tonal(
-            onPressed: () => context.push('/achievements'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Text(
-              'Explore',
-              style: GoogleFonts.dmSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1486,7 +1164,7 @@ class _RecentlyWatchedSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 190,
+            height: 190 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0.0, 32.0) * 2.5,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,

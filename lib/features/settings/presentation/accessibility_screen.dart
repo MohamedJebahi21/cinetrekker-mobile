@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/accessibility/reduced_motion_controller.dart';
 import '../../../core/accessibility/text_scale_controller.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -11,20 +12,8 @@ import '../../../core/theme/theme_controller.dart';
 class AccessibilityScreen extends ConsumerWidget {
   const AccessibilityScreen({super.key});
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -389,15 +378,7 @@ class AccessibilityScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
-          Text(
-            l10n.translate('a11y_built_in'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
+          ScreenroomSectionHeading(title: l10n.translate('a11y_built_in')),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(16),

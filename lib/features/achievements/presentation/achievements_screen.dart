@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -76,44 +77,13 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
             const SizedBox(height: 16),
             if (state.achievements.isEmpty && !state.isLoading)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.emoji_events_outlined,
-                        size: 64,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.translate('no_achievements'),
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.translate('log_to_unlock_badges'),
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.dmSans(
-                          fontSize: 13,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.72,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: () => context.push('/discover'),
-                        child: Text(l10n.translate('discover_titles')),
-                      ),
-                    ],
-                  ),
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: ScreenroomEmptyState(
+                  icon: Icons.emoji_events_outlined,
+                  title: l10n.translate('no_achievements'),
+                  message: l10n.translate('log_to_unlock_badges'),
+                  actionLabel: l10n.translate('discover_titles'),
+                  onAction: () => context.push('/discover'),
                 ),
               )
             else
@@ -154,7 +124,17 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? theme.colorScheme.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              theme.colorScheme.primary.withValues(alpha: 0.16),
+              theme.colorScheme.surface,
+            ),
+            theme.cardTheme.color ?? theme.colorScheme.surface,
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
         boxShadow: [
@@ -168,13 +148,16 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 localizations.translate('overall_progress'),
                 style: GoogleFonts.spaceGrotesk(
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: theme.colorScheme.onSurface,
                 ),

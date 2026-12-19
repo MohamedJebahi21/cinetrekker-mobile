@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/media_models.dart';
@@ -28,29 +29,16 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
     });
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   void _showAiringScheduleDialog(
     BuildContext ctx,
     List<FollowedShowItem> shows,
   ) {
     // Filter only shows with a nextAirDate and sort ascending
-    final upcoming =
-        shows.where((s) => s.nextAirDate != null).toList()
-          ..sort((a, b) => a.nextAirDate!.compareTo(b.nextAirDate!));
+    final upcoming = shows.where((s) => s.nextAirDate != null).toList()
+      ..sort((a, b) => a.nextAirDate!.compareTo(b.nextAirDate!));
 
     showModalBottomSheet<void>(
       context: ctx,
@@ -84,7 +72,8 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
             tooltip: l10n.translate('airing_schedule'),
-            onPressed: () => _showAiringScheduleDialog(context, state.followedShows),
+            onPressed: () =>
+                _showAiringScheduleDialog(context, state.followedShows),
           ),
         ],
       ),
@@ -181,9 +170,7 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
             ),
             const SizedBox(height: 12),
             if (state.continueWatching.isEmpty)
-              _EmptyCopy(
-                text: l10n.translate('no_active_tv_progress'),
-              )
+              _EmptyCopy(text: l10n.translate('no_active_tv_progress'))
             else
               ...state.continueWatching.map(
                 (item) => Padding(
@@ -252,16 +239,8 @@ class _SectionHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: 2),
+        ScreenroomSectionHeading(title: title),
+        const SizedBox(height: 4),
         Text(
           subtitle,
           style: GoogleFonts.dmSans(
@@ -490,8 +469,8 @@ class _FollowedShowTile extends StatelessWidget {
           border: Border.all(
             color: airingSoon
                 ? (isToday
-                    ? const Color(0xFFFF5252)
-                    : theme.colorScheme.primary)
+                      ? const Color(0xFFFF5252)
+                      : theme.colorScheme.primary)
                 : theme.colorScheme.outlineVariant,
             width: airingSoon ? 1.5 : 1.0,
           ),
@@ -507,8 +486,10 @@ class _FollowedShowTile extends StatelessWidget {
           type: MaterialType.transparency,
           child: ListTile(
             onTap: onTap,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 4,
+            ),
             leading: Container(
               width: 42,
               height: 56,
@@ -576,11 +557,10 @@ class _FollowedShowTile extends StatelessWidget {
                 fontSize: 11.5,
                 color: airingSoon
                     ? (isToday
-                        ? const Color(0xFFFF5252)
-                        : theme.colorScheme.primary)
+                          ? const Color(0xFFFF5252)
+                          : theme.colorScheme.primary)
                     : theme.colorScheme.onSurface.withValues(alpha: 0.72),
-                fontWeight:
-                    airingSoon ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: airingSoon ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
             trailing: IconButton(
@@ -673,10 +653,7 @@ class _RecentEpisodeTile extends StatelessWidget {
     );
 
     if (onTap != null) {
-      return BouncyPressable(
-        onTap: onTap,
-        child: content,
-      );
+      return BouncyPressable(onTap: onTap, child: content);
     }
     return content;
   }
@@ -701,8 +678,18 @@ class _AiringScheduleSheet extends StatelessWidget {
     final d = DateTime.tryParse(isoDate);
     if (d == null) return isoDate;
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
@@ -719,9 +706,7 @@ class _AiringScheduleSheet extends StatelessWidget {
       expand: false,
       builder: (_, scrollController) => Container(
         decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF1C1C1E)
-              : theme.colorScheme.surface,
+          color: isDark ? const Color(0xFF1C1C1E) : theme.colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -783,14 +768,18 @@ class _AiringScheduleSheet extends StatelessWidget {
                       Icon(
                         Icons.event_available_outlined,
                         size: 48,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.25,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         'No upcoming episodes',
                         style: GoogleFonts.dmSans(
                           fontSize: 14,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.72,
+                          ),
                         ),
                       ),
                     ],
@@ -828,14 +817,18 @@ class _AiringScheduleSheet extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isDark
                             ? theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5)
+                                  .withValues(alpha: 0.5)
                             : theme.colorScheme.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSoon
                               ? (isToday
-                                  ? const Color(0xFFFF5252).withValues(alpha: 0.5)
-                                  : theme.colorScheme.primary.withValues(alpha: 0.4))
+                                    ? const Color(
+                                        0xFFFF5252,
+                                      ).withValues(alpha: 0.5)
+                                    : theme.colorScheme.primary.withValues(
+                                        alpha: 0.4,
+                                      ))
                               : theme.colorScheme.outlineVariant,
                         ),
                       ),
@@ -888,17 +881,27 @@ class _AiringScheduleSheet extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: reminderState.preferences.isShowEnabled(show.showId)
+                            tooltip:
+                                reminderState.preferences.isShowEnabled(
+                                  show.showId,
+                                )
                                 ? 'Mute episode reminder'
                                 : 'Enable episode reminder',
                             onPressed: () => onToggleReminder(show.showId),
                             icon: Icon(
-                              reminderState.preferences.isShowEnabled(show.showId)
+                              reminderState.preferences.isShowEnabled(
+                                    show.showId,
+                                  )
                                   ? Icons.notifications_active_outlined
                                   : Icons.notifications_off_outlined,
-                              color: reminderState.preferences.isShowEnabled(show.showId)
+                              color:
+                                  reminderState.preferences.isShowEnabled(
+                                    show.showId,
+                                  )
                                   ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.72,
+                                    ),
                             ),
                           ),
                           if (daysLabel.isNotEmpty)
@@ -909,12 +912,14 @@ class _AiringScheduleSheet extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: isToday
-                                    ? const Color(0xFFFF5252).withValues(alpha: 0.12)
+                                    ? const Color(
+                                        0xFFFF5252,
+                                      ).withValues(alpha: 0.12)
                                     : (isSoon
-                                        ? theme.colorScheme.primary
-                                            .withValues(alpha: 0.10)
-                                        : theme.colorScheme.onSurface
-                                            .withValues(alpha: 0.06)),
+                                          ? theme.colorScheme.primary
+                                                .withValues(alpha: 0.10)
+                                          : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.06)),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -925,9 +930,9 @@ class _AiringScheduleSheet extends StatelessWidget {
                                   color: isToday
                                       ? const Color(0xFFFF5252)
                                       : (isSoon
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.5)),
+                                            ? theme.colorScheme.primary
+                                            : theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.5)),
                                 ),
                               ),
                             ),

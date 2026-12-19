@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -26,20 +27,8 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen> {
     });
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +182,17 @@ class _HeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? theme.colorScheme.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              theme.colorScheme.primary.withValues(alpha: 0.16),
+              theme.colorScheme.surface,
+            ),
+            theme.cardTheme.color ?? theme.colorScheme.surface,
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
         boxShadow: [
@@ -210,7 +209,7 @@ class _HeroCard extends StatelessWidget {
           Text(
             localizations.translate('your_cinetrekker_year'),
             style: GoogleFonts.spaceGrotesk(
-              fontSize: 22,
+              fontSize: 28,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
               color: theme.colorScheme.onSurface,

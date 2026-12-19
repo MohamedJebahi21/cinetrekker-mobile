@@ -1,5 +1,31 @@
 # CineTrekker — Project Context & System State
 
+## Continue Watching interaction
+
+Marking an episode updates its card without reloading the Home catalog. Changes to the set of resumable shows update only the Continue Watching rail.
+
+## Search, viewing and profile follow-up
+
+Search recognizes supported English mood and genre phrases and uses TMDB discovery or trending endpoints. Mood results use genre and rating approximations. Continue Watching can mark the next aired episode, and Home hydrates recent titles from TMDB. Profiles support a selected library poster using the featured_media_key column. The corresponding Supabase migration has been applied.
+
+## Catalog and Continue Watching follow-up
+
+Home exposes popular movie and TV rails with links to paginated Discover. TMDB limits each query to 500 pages, and year and genre filters can narrow the catalog. Continue Watching uses recorded TV progress, excludes completed shows, and remains hidden when there is no progress. The home library follows authentication changes and can display locally available title metadata when TMDB details fail.
+
+## Responsive layout follow-up
+
+Catalog and library grids size cells using poster dimensions and measured text styles. Shared headings and several screen controls wrap when space is limited. Widget tests cover catalog layouts at multiple widths, text scales and reading directions. Physical-device review remains necessary for individual screens.
+
+The current working tree includes the Screenroom visual refresh across discovery, search, catalogs, library, details, profiles, account forms, settings, activity, tracking and recap screens. Shared panels, section headings and empty states provide consistent styling. Device visual verification remains pending.
+
+## Current catalog follow-up
+
+Home links to the Trending catalog, which supports movie and TV filters, daily and weekly windows, and loading additional pages. Live proxy checks returned 20 results per page for movie and TV discovery with distinct results on the second page. The client does not have access to the upstream TMDB key.
+
+## Current details and library follow-up
+
+Details show subscription streaming providers only. The watched dialog and review editor share a half-point rating selector with haptic feedback. Ratings are stored in watched records and are included with reviews. Existing review ratings are updated when the watched record syncs, with best-effort handling for review updates. Favorites can be displayed independently of watchlist and watched history. Discover retains active filters across pages and offers a load-more action. Live account synchronization and catalog freshness still require device and service verification.
+
 ## 1. Project Overview
 - **Name**: CineTrekker Mobile
 - **Type**: Shared Flutter/Dart cinema discovery, tracking, and companion application targeting Android and iOS.

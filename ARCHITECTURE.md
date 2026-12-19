@@ -146,6 +146,18 @@ Refer to `docs/supabase_rls.md` and `docs/supabase_rls_apply.sql` for the author
 
 ---
 
+### Details, ratings and library synchronization
+
+The detail page reads the personal rating from the watched library state. Both the watched dialog and review editor write through the library controller. Review submissions include the current rating, and the library repository attempts to synchronize existing review ratings after a watched record is saved. The watched record remains authoritative for the current user's editor. Pending library mutations retain the local cached list until they have been replayed. Favorite keys not present in the library are resolved through the shared metadata service for display.
+
+### Home and TV progress updates
+
+The Home controller listens to TV tracking changes and reconciles the Continue Watching rail in memory. Episode lookups observe only the progress of their own show. Catalog data remains in place during an episode update.
+
+### Search discovery and featured profiles
+
+Search maps recognized mood and genre terms to TMDB discovery or trending queries. Continue Watching resolves the next aired episode from TMDB season metadata. Profile edits persist the selected library poster through the featured_media_key column.
+
 ## 4. Routing & Shell Architecture
 
 The router in `lib/router/app_router.dart` uses **GoRouter** with a dual navigator hierarchy:

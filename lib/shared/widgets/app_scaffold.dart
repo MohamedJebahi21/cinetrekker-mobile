@@ -95,35 +95,39 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  // Logo & Brand
-                  GestureDetector(
-                    onTap: () => context.go('/'),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 30,
-                            height: 30,
-                            fit: BoxFit.cover,
+                  // Keep navigation controls reachable at larger text sizes.
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => context.go('/'),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              width: 30,
+                              height: 30,
+                              fit: BoxFit.cover,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'CineTrekker',
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: onSurface,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'CineTrekker',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.spaceGrotesk(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                                color: onSurface,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   // Search icon
                   IconButton(
                     onPressed: () => context.push('/search'),
@@ -193,9 +197,10 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
         ),
         child: NavigationBar(
           selectedIndex: selectedIndex,
+          height: 64,
           backgroundColor: Colors.transparent,
           elevation: 0,
-          indicatorColor: primary.withValues(alpha: 0.14),
+          indicatorColor: Colors.transparent,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (index) {
             Haptics.navigationTap();
@@ -272,11 +277,33 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
     return NavigationDestination(
       icon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
-        child: Icon(icon, key: ValueKey('nav-$label-unselected'), color: onSurface.withValues(alpha: 0.72)),
+        child: Icon(
+          icon,
+          key: ValueKey('nav-$label-unselected'),
+          color: onSurface.withValues(alpha: 0.72),
+        ),
       ),
       selectedIcon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
-        child: Icon(selectedIcon, key: ValueKey('nav-$label-selected'), color: primary),
+        child: Stack(
+          key: ValueKey('nav-$label-selected'),
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Icon(selectedIcon, color: primary),
+            Positioned(
+              top: -8,
+              child: Container(
+                width: 24,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: primary,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       label: label,
     );
@@ -344,9 +371,12 @@ class _CineTrekkerDrawer extends ConsumerWidget {
             // Drawer Header
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+              child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -374,7 +404,9 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                     onPressed: onClose,
                     icon: Icon(
                       Icons.close_rounded,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
                     ),
                   ),
                 ],
@@ -495,9 +527,12 @@ class _CineTrekkerDrawer extends ConsumerWidget {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
+                          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                               Text(
                                 '$watchedCount watched',
                                 style: GoogleFonts.dmSans(
@@ -987,7 +1022,9 @@ class _DrawerItem extends StatelessWidget {
                           fontWeight: isActive
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          color: isActive ? primary : theme.colorScheme.onSurface,
+                          color: isActive
+                              ? primary
+                              : theme.colorScheme.onSurface,
                         ),
                       ),
                       Text(
@@ -1005,7 +1042,11 @@ class _DrawerItem extends StatelessWidget {
                   ),
                 ),
                 if (isActive)
-                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: primary),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 12,
+                    color: primary,
+                  ),
               ],
             ),
           ),

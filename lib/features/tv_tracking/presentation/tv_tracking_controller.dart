@@ -1,8 +1,80 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_error_messages.dart';
+import '../../../core/api/tmdb_api_service.dart';
+import '../../../core/localization/locale_controller.dart';
 import '../../../core/models/media_models.dart';
 import '../../watchlist/data/user_library_repository.dart';
+
+/// Finds the next aired episode that has no recorded watch event.
+TmdbEpisode? nextUnwatchedAiredEpisode({
+  required Iterable<TmdbEpisode> episodes,
+  required List<WatchedEpisodeItem> watched,
+  FollowedShowItem? followed,
+  DateTime? now,
+}) {
+  final sorted = [...episodes]..sort((a, b) {
+    final season = a.seasonNumber.compareTo(b.seasonNumber);
+    return season != 0 ? season : a.episodeNumber.compareTo(b.episodeNumber);
+  });
+  var lastSeason = followed?.lastWatchedSeason ?? -1;
+  var lastEpisode = followed?.lastWatchedEpisode ?? -1;
+  for (final entry in watched) {
+    if (entry.seasonNumber > lastSeason ||
+        (entry.seasonNumber == lastSeason && entry.episodeNumber > lastEpisode)) {
+      lastSeason = entry.seasonNumber;
+      lastEpisode = entry.episodeNumber;
+    }
+  }
+  for (final episode in sorted) {
+    final aired = DateTime.tryParse(episode.airDate ?? '');
+    if (episode.seasonNumber <= 0 || aired == null || aired.isAfter(now ?? DateTime.now())) continue;
+    if (episode.seasonNumber < lastSeason ||
+        (episode.seasonNumber == lastSeason && episode.episodeNumber <= lastEpisode)) continue;
+    return episode;
+  }
+  return null;
+}
+
+/// The furthest recorded position for one show, used to scope episode lookups.
+(int, int) episodeProgressForShow(TvTrackingState state, int showId) {
+  final followed = state.followedShows.where((show) => show.showId == showId).firstOrNull;
+  var season = followed?.lastWatchedSeason ?? -1;
+  var episode = followed?.lastWatchedEpisode ?? -1;
+  for (final item in state.watchedEpisodes.where((item) => item.showId == showId)) {
+    if (item.seasonNumber > season ||
+        (item.seasonNumber == season && item.episodeNumber > episode)) {
+      season = item.seasonNumber;
+      episode = item.episodeNumber;
+    }
+  }
+  return (season, episode);
+}
+
+final nextEpisodeForShowProvider = FutureProvider.autoDispose.family<TmdbEpisode?, int>((ref, showId) async {
+  // Other shows and loading flags must not restart this episode lookup.
+  ref.watch(tvTrackingControllerProvider.select(
+    (state) => episodeProgressForShow(state, showId),
+  ));
+  final tracking = ref.read(tvTrackingControllerProvider);
+  final api = ref.watch(tmdbApiServiceProvider);
+  final language = ref.watch(tmdbLanguageProvider);
+  final watched = tracking.watchedEpisodes.where((e) => e.showId == showId).toList();
+  final followed = tracking.followedShows.where((s) => s.showId == showId).firstOrNull;
+  final details = await api.details(mediaType: 'tv', mediaId: showId, language: language);
+  final seasons = [...details.seasons]..sort((a, b) => a.seasonNumber.compareTo(b.seasonNumber));
+  var firstSeason = followed?.lastWatchedSeason ?? 1;
+  for (final episode in watched) {
+    if (episode.seasonNumber > firstSeason) firstSeason = episode.seasonNumber;
+  }
+  for (final season in seasons) {
+    if (season.seasonNumber < firstSeason || season.seasonNumber <= 0) continue;
+    final data = await api.seasonDetails(tvId: showId, seasonNumber: season.seasonNumber, language: language);
+    final next = nextUnwatchedAiredEpisode(episodes: data.episodes, watched: watched, followed: followed);
+    if (next != null) return next;
+  }
+  return null;
+});
 
 class TvTrackingProgressItem {
   const TvTrackingProgressItem({
@@ -85,13 +157,17 @@ final tvTrackingControllerProvider =
     );
 
 class TvTrackingController extends Notifier<TvTrackingState> {
+  int _loadRequest = 0;
   @override
   TvTrackingState build() {
+    ref.watch(userLibraryRepositoryProvider);
+    ++_loadRequest;
     Future.microtask(load);
     return TvTrackingState.initial();
   }
 
   Future<void> load({bool silent = false}) async {
+    final request = ++_loadRequest;
     if (!silent &&
         state.watchedEpisodes.isEmpty &&
         state.followedShows.isEmpty) {
@@ -170,6 +246,7 @@ class TvTrackingController extends Notifier<TvTrackingState> {
           return bStamp.compareTo(aStamp);
         });
 
+      if (request != _loadRequest) return;
       state = TvTrackingState(
         continueWatching: continueWatching,
         followedShows: followedShows,
@@ -179,6 +256,7 @@ class TvTrackingController extends Notifier<TvTrackingState> {
         error: null,
       );
     } catch (error) {
+      if (request != _loadRequest) return;
       state = state.copyWith(isLoading: false, error: describeAppError(error));
     }
   }

@@ -1,5 +1,58 @@
 # CineTrekker Android — Engineering Changelog
 
+## Unreleased — Continue Watching interaction
+
+### Fixed
+- Marking the next episode watched no longer reloads the Home catalog.
+
+## Unreleased — Search, viewing and profile
+
+### Fixed
+- Search mood and genre terms through TMDB discovery, with a title-search option.
+- Enrich recently watched entries with title artwork and add a next-episode watched action.
+- Remove the CineQuests banner from Home. Save profile edits using supported profile fields and allow a featured poster from the library.
+
+## Unreleased — Catalog and Continue Watching
+
+### Fixed
+- Refresh the home library repository when the signed-in user changes and retain resumable shows when title metadata is unavailable.
+- Add separate popular movie and TV rails linking to paginated Discover, with broader year filtering and duplicate suppression.
+
+## Unreleased — Responsive layout fixes
+
+### Fixed
+- Size catalog and library grid cells for artwork and scaled text, including Genres, Discover, Search and Trending.
+- Allow headings, controls and action groups to wrap on narrow screens and with larger text.
+- Adjust Home rail and loading layout sizing and add responsive catalog widget tests.
+
+## Unreleased — Catalog browsing
+
+### Changed
+- Added a Home link to the full Trending catalog with movie, TV, day and week filters and paginated loading.
+
+## Unreleased — Details and library refinements
+
+### Changed
+- Show only streaming subscription providers on detail pages and simplify the embedded trailer sheet.
+- Share a haptic half-point rating selector between watched records and reviews. Save ratings to the watched record and synchronize existing review ratings when online.
+- Restore watched and watchlist metadata on reload, retain pending local changes during sync, and resolve favorites outside the library.
+- Dismiss the watched story prompt automatically and open its share card from the detail page context.
+- Preserve Discover filters when loading subsequent pages and expose an explicit load-more action.
+
+## Unreleased — Screenroom design refresh
+
+### Additional screen refinements
+- Reviews now show a localized retry state after a load failure and avoid displaying the empty-review message at the same time. The local preview’s Supabase configuration was aligned with the connected CineTrekker project.
+- Hide Home’s Continue Watching section when there are no shows to resume.
+- Fixed the Home startup poster skeleton overflowing its rail and aligned the hero placeholder with the Screenroom layout.
+- Applied artwork grids to search and catalog routes, including ranks on trending titles.
+- Refined account branding, settings sections, activity panels, tracking headings, policy pages, achievement progress and annual recap styling.
+- Flutter tests passed with 82 tests. Dart analysis still reports the existing type error in `remote_notification_service.dart:246`. Device visual review remains pending.
+
+### Changed
+- Updated the shared theme and navigation, introduced artwork-led Home and Discover layouts, and refined library, detail and profile presentation.
+- Added localized labels for the featured artwork actions. Device visual verification remains pending.
+
 ## Unreleased — Android audit follow-up
 
 ### Changed

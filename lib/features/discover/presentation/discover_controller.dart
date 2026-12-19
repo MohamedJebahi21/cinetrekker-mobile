@@ -33,7 +33,7 @@ class DiscoverState {
   final bool isLoading;
   final String? error;
 
-  bool get hasMore => totalPages > 0 && page < totalPages;
+  bool get hasMore => page < totalPages && page < 500;
 
   DiscoverState copyWith({
     String? mediaType,
@@ -58,6 +58,9 @@ final discoverControllerProvider =
     NotifierProvider<DiscoverController, DiscoverState>(DiscoverController.new);
 
 class DiscoverController extends Notifier<DiscoverState> {
+  Map<String, String> _activeParams = const <String, String>{};
+  int _request = 0;
+
   @override
   DiscoverState build() {
     return DiscoverState.initial();
@@ -71,9 +74,12 @@ class DiscoverController extends Notifier<DiscoverState> {
     Map<String, String> params = const <String, String>{},
   }) async {
     final String selectedLanguage = language ?? ref.read(tmdbLanguageProvider);
+    final request = ++_request;
+    if (!append) _activeParams = Map<String, String>.of(params);
+    final Map<String, String> effectiveParams = _activeParams.isNotEmpty
+        ? _activeParams
+        : const <String, String>{'sort_by': 'popularity.desc'};
     state = state.copyWith(mediaType: mediaType, isLoading: true, error: null);
-    final Map<String, String> effectiveParams =
-        params.isNotEmpty ? params : const <String, String>{'sort_by': 'popularity.desc'};
     try {
       final response = await ref
           .read(tmdbApiServiceProvider)
@@ -83,15 +89,20 @@ class DiscoverController extends Notifier<DiscoverState> {
             params: effectiveParams,
             page: page,
           );
+      if (request != _request) return;
+      final seen = <String>{};
+      final items = [
+        if (append) ...state.items,
+        ...response.results,
+      ].where((item) => seen.add('${item.mediaKind}:${item.id}')).toList(growable: false);
       state = state.copyWith(
-        items: append
-            ? [...state.items, ...response.results]
-            : response.results,
+        items: items,
         page: page,
         totalPages: response.totalPages,
         isLoading: false,
       );
     } catch (error) {
+      if (request != _request) return;
       state = state.copyWith(isLoading: false, error: describeAppError(error));
     }
   }

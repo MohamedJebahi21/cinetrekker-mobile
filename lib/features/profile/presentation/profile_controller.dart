@@ -59,12 +59,14 @@ final profileControllerProvider =
     NotifierProvider<ProfileController, ProfileState>(ProfileController.new);
 
 class ProfileController extends Notifier<ProfileState> {
+  int _loadRequest = 0;
   @override
   ProfileState build() {
     return ProfileState.initial();
   }
 
   Future<void> load() async {
+    final request = ++_loadRequest;
     state = state.copyWith(isLoading: true, error: null);
     try {
       final profileRepository = ref.read(profileRepositoryProvider);
@@ -81,6 +83,7 @@ class ProfileController extends Notifier<ProfileState> {
             ? 0
             : ratings.reduce((a, b) => a + b) / ratings.length;
 
+        if (request != _loadRequest) return;
         state = ProfileState(
           profile: UserProfileData(
             userId: 'guest',
@@ -125,6 +128,7 @@ class ProfileController extends Notifier<ProfileState> {
           ? 0
           : ratings.reduce((a, b) => a + b) / ratings.length;
 
+      if (request != _loadRequest) return;
       state = ProfileState(
         profile: results[0] as UserProfileData,
         watchlistCount: (results[1] as List<UserMediaItem>).length,
@@ -134,6 +138,7 @@ class ProfileController extends Notifier<ProfileState> {
         error: null,
       );
     } catch (error) {
+      if (request != _loadRequest) return;
       state = state.copyWith(isLoading: false, error: describeAppError(error));
     }
   }
@@ -155,6 +160,7 @@ class ProfileController extends Notifier<ProfileState> {
     required bool showWatchlist,
     required bool showStats,
     required bool allowRecommendations,
+    required String? featuredMediaKey,
   }) async {
     final profileRepository = ref.read(profileRepositoryProvider);
     if (profileRepository == null) {
@@ -169,15 +175,21 @@ class ProfileController extends Notifier<ProfileState> {
       showWatchlist: showWatchlist,
       showStats: showStats,
       allowRecommendations: allowRecommendations,
+      featuredMediaKey: featuredMediaKey,
+      clearFeaturedMedia: featuredMediaKey == null,
     );
-    await profileRepository.saveProfile(updated);
-    await load();
+    final saved = await profileRepository.saveEdits(
+      updated, includeFeatured: featuredMediaKey != current.featuredMediaKey,
+    );
+    ++_loadRequest;
+    state = state.copyWith(profile: saved, isLoading: false, error: null);
   }
 
   Future<void> toggleFavoriteTitle({
     required String mediaType,
     required int mediaId,
   }) async {
+    ++_loadRequest;
     final profileRepository = ref.read(profileRepositoryProvider);
     final key = ProfileRepository.favoriteKey(mediaType, mediaId);
 

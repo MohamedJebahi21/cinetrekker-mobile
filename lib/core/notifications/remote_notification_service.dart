@@ -241,8 +241,9 @@ class RemoteNotificationService {
 
   static String _routeFor(Map<String, dynamic> data) {
     final route = data['route']?.toString();
-    if (route == '/notifications' || route == '/tv-tracking' ||
-        (route != null && RegExp(r'^/tv/\d+$').hasMatch(route))) {
+    if (route != null &&
+        (route == '/notifications' || route == '/tv-tracking' ||
+            RegExp(r'^/tv/\d+$').hasMatch(route))) {
       return route;
     }
     final showId = data['show_id']?.toString();

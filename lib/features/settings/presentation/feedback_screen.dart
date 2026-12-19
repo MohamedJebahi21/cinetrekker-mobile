@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -119,14 +120,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
-          Text(
-            l10n.translate('feedback_intro_title'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('feedback_intro_title'),
           ),
           const SizedBox(height: 8),
           Text(

@@ -10,12 +10,12 @@ abstract final class AppColors {
   static const Color lightBorder = Color(0xFFDDD9D5);
 
   // Dark Theme
-  static const Color darkBg = Color(0xFF0F1115);
-  static const Color darkFg = Color(0xFFF2F0ED);
-  static const Color darkCard = Color(0xFF191B1F);
-  static const Color darkPrimary = Color(0xFFCE2732);
-  static const Color darkMuted = Color(0xFF202227);
-  static const Color darkBorder = Color(0xFF2E3138);
+  static const Color darkBg = Color(0xFF111217);
+  static const Color darkFg = Color(0xFFF5F3F1);
+  static const Color darkCard = Color(0xFF1C1E25);
+  static const Color darkPrimary = Color(0xFFD83B37);
+  static const Color darkMuted = Color(0xFF252730);
+  static const Color darkBorder = Color(0xFF30323B);
 
   // OLED Theme
   static const Color oledBg = Color(0xFF000000);

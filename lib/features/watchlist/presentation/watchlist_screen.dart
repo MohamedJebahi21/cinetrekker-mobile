@@ -15,6 +15,7 @@ import '../../../core/models/media_models.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/app_cached_image.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/profile_controller.dart';
 import 'watchlist_controller.dart';
@@ -30,7 +31,7 @@ class WatchlistScreen extends ConsumerStatefulWidget {
 
 class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   late int _tabIndex;
-  bool _isGridView = false;
+  bool _isGridView = true;
   String _mediaFilter = 'all'; // 'all' | 'movie' | 'tv'
   String _sortBy =
       'date_added'; // 'date_added' | 'rating' | 'release_date' | 'title'
@@ -126,6 +127,11 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         if (favoriteKeys.contains(key)) {
           combined[key] = item;
         }
+      }
+      for (final key in favoriteKeys) {
+        if (combined.containsKey(key)) continue;
+        final resolved = ref.watch(favoriteMediaProvider(key)).valueOrNull;
+        if (resolved != null) combined[key] = resolved;
       }
       rawItems = combined.values.toList();
     }
@@ -320,7 +326,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
             const SizedBox(height: 14),
 
             // Controls Bar (Filters, View Mode, Sorting)
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 _FilterChip(
                   label: '${l10n.translate('all')} (${rawItems.length})',
@@ -339,7 +348,6 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                   isSelected: _mediaFilter == 'tv',
                   onTap: () => setState(() => _mediaFilter = 'tv'),
                 ),
-                const Spacer(),
                 // Grid / List toggle
                 IconButton(
                   onPressed: () => setState(() => _isGridView = !_isGridView),
@@ -452,14 +460,20 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                 ),
               )
             else if (_isGridView)
-              GridView.builder(
+              LayoutBuilder(
+                builder: (context, constraints) => GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.62,
-                  crossAxisSpacing: 12,
+                gridDelegate: screenroomMediaGridDelegate(
+                  context,
+                  availableWidth: constraints.maxWidth,
+                  columns: 2,
                   mainAxisSpacing: 12,
+                  titleStyle: GoogleFonts.spaceGrotesk(fontSize: 13, fontWeight: FontWeight.w600),
+                  metadataStyle: GoogleFonts.dmSans(fontSize: 11),
+                  titleLines: 1,
+                  verticalPadding: 20,
+                  textGap: 2,
                 ),
                 itemCount: filtered.length,
                 itemBuilder: (context, index) {
@@ -473,6 +487,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                     onSelectTap: () => _toggleSelect(item),
                   );
                 },
+              ),
               )
             else
               ListView.separated(
@@ -716,6 +731,11 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
       for (final item in state.watched) {
         final key = ProfileRepository.favoriteKey(item.mediaType, item.mediaId);
         if (favoriteKeys.contains(key)) combined[key] = item;
+      }
+      for (final key in favoriteKeys) {
+        if (combined.containsKey(key)) continue;
+        final resolved = ref.read(favoriteMediaProvider(key)).valueOrNull;
+        if (resolved != null) combined[key] = resolved;
       }
       items = combined.values.toList();
     } else {
@@ -965,6 +985,8 @@ class _GridMediaCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${item.mediaType == 'tv' ? 'TV Series' : 'Movie'}${item.year != null ? ' · ${item.year}' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.dmSans(
                           fontSize: 11,
                           color: theme.colorScheme.onSurface.withValues(

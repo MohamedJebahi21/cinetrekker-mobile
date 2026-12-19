@@ -14,6 +14,7 @@ class SocialComment {
     required this.containsSpoiler,
     this.likesCount = 0,
     this.isLiked = false,
+    this.rating,
   });
 
   final String id;
@@ -25,6 +26,7 @@ class SocialComment {
   final bool containsSpoiler;
   final int likesCount;
   final bool isLiked;
+  final double? rating;
 
   factory SocialComment.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'] is Map
@@ -40,6 +42,7 @@ class SocialComment {
       containsSpoiler: json['contains_spoiler'] as bool? ?? false,
       likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
       isLiked: json['is_liked'] as bool? ?? false,
+      rating: (json['rating'] as num?)?.toDouble(),
     );
   }
 }
@@ -131,6 +134,7 @@ class SocialRepository {
     required String mediaType,
     required String content,
     bool containsSpoiler = false,
+    double? rating,
   }) async {
     if (!isSignedIn) throw StateError('Sign in to comment.');
     await api.upsertRow('comments', <String, dynamic>{
@@ -139,6 +143,7 @@ class SocialRepository {
       'media_type': mediaType,
       'content': content.trim(),
       'contains_spoiler': containsSpoiler,
+      if (rating != null) 'rating': rating,
     });
   }
 

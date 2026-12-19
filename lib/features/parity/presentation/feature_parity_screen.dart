@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/api/tmdb_api_service.dart';
 import '../../../core/errors/app_error_messages.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -45,6 +46,24 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   int? _selectedTimelineMonthIndex;
   int? _selectedRatingBucket;
   bool _recommendationsAreGeneric = false;
+  String _trendingType = 'all';
+  String _trendingWindow = 'week';
+  int _trendingPage = 1;
+  int _trendingPages = 0;
+  int _generation = 0;
+  bool _loadingMore = false;
+  String? _moreError;
+  bool _readRouteWindow = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_readRouteWindow && widget.mode == 'trending') {
+      _readRouteWindow = true;
+      _trendingWindow = GoRouterState.of(context).uri.queryParameters['window'] == 'day'
+          ? 'day' : 'week';
+    }
+  }
 
   final List<Map<String, dynamic>> _genreList = [
     {
@@ -156,10 +175,13 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_generation;
     if (mounted) {
       setState(() {
         _loading = true;
         _error = null;
+        _moreError = null;
+        _loadingMore = false;
       });
     }
     try {
@@ -190,8 +212,11 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         calendarShows.addAll(results.whereType<TmdbMediaDetails>());
       }
 
-      final response = await _loadResponse(tmdb, language, watched);
-      if (!mounted) return;
+      final trending = widget.mode == 'trending'
+          ? await tmdb.trending(mediaType: _trendingType, timeWindow: _trendingWindow, language: language)
+          : null;
+      final response = trending?.results ?? await _loadResponse(tmdb, language, watched);
+      if (!mounted || generation != _generation) return;
       setState(() {
         _watchlistCount = watchlist.length;
         _watchedCount = watched.length;
@@ -199,16 +224,47 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         _calendarShows = calendarShows;
         _libraryItems = widget.mode == 'print-watchlist' ? watchlist : watched;
         _items = response;
+        if (trending != null) {
+          _trendingPage = trending.page;
+          _trendingPages = trending.totalPages;
+        }
         _recommendationsAreGeneric =
             widget.mode == 'recommendations' && watched.isEmpty;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
         _error = appErrorMessageKey(error);
       });
+    }
+  }
+
+  Future<void> _loadMoreTrending() async {
+    if (_loadingMore || _loading || _trendingPage >= _trendingPages) return;
+    final generation = _generation;
+    setState(() { _loadingMore = true; _moreError = null; });
+    try {
+      final response = await ref.read(tmdbApiServiceProvider).trending(
+        mediaType: _trendingType,
+        timeWindow: _trendingWindow,
+        language: ref.read(tmdbLanguageProvider),
+        page: _trendingPage + 1,
+      );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        final seen = _items.map((item) => '${item.mediaKind}:${item.id}').toSet();
+        _items = [..._items, ...response.results.where(
+          (item) => seen.add('${item.mediaKind}:${item.id}'),
+        )];
+        _trendingPage = response.page;
+        _trendingPages = response.totalPages;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _generation) return;
+      setState(() { _loadingMore = false; _moreError = appErrorMessageKey(error); });
     }
   }
 
@@ -379,7 +435,40 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             // Mode-specific Header & Filters
-            if (widget.mode == 'genres') ...[
+            if (widget.mode == 'trending') ...[
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final type in ['all', 'movie', 'tv'])
+                    ChoiceChip(
+                      label: Text(l10n.translate(type == 'all' ? 'all' : type == 'movie' ? 'movies' : 'tv_shows')),
+                      selected: _trendingType == type,
+                      onSelected: (_) {
+                        if (_trendingType == type) return;
+                        _trendingType = type;
+                        _load();
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final window in ['day', 'week'])
+                    ChoiceChip(
+                      label: Text(l10n.translate(window == 'day' ? 'trending_today' : 'trending_this_week')),
+                      selected: _trendingWindow == window,
+                      onSelected: (_) {
+                        if (_trendingWindow == window) return;
+                        _trendingWindow = window;
+                        _load();
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ] else if (widget.mode == 'genres') ...[
               _buildGenresHeader(theme),
               const SizedBox(height: 16),
             ] else if (widget.mode == 'decades') ...[
@@ -475,6 +564,22 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
                 )
               else
                 _buildMediaGrid(theme, isDark),
+              if (widget.mode == 'trending' && !_loading && _error == null &&
+                  _trendingPage < _trendingPages) ...[
+                if (_moreError != null)
+                  AppErrorCard(message: l10n.translate(_moreError!), onRetry: _loadMoreTrending),
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Center(
+                    child: _loadingMore
+                        ? const CircularProgressIndicator.adaptive()
+                        : OutlinedButton(
+                            onPressed: _loadMoreTrending,
+                            child: Text(l10n.translate('load_more')),
+                          ),
+                  ),
+                ),
+              ],
             ],
             const SizedBox(height: 32),
           ],
@@ -1087,9 +1192,12 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+              Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                   Text(
                     'Monthly Activity',
                     style: GoogleFonts.spaceGrotesk(
@@ -1471,10 +1579,10 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            childAspectRatio: columns >= 4 ? 0.72 : 0.65,
-            crossAxisSpacing: 12,
+          gridDelegate: screenroomMediaGridDelegate(
+            context,
+            availableWidth: constraints.maxWidth,
+            columns: columns,
             mainAxisSpacing: 12,
           ),
           itemCount: _items.length,
@@ -1490,115 +1598,20 @@ class _FeatureParityScreenState extends ConsumerState<FeatureParityScreen> {
 
             final heroTag = 'parity-${item.mediaKind}-${item.id}-$index';
 
-            return BouncyPressable(
+            return ScreenroomMediaTile(
+              title: item.displayTitle,
+              metadata: releaseLabel ?? '',
+              imageUrl: posterUrl,
+              heroTag: heroTag,
+              rating: item.voteAverage,
+              rank: widget.mode == 'trending' ? index + 1 : null,
               onTap: () => context.push(
-                '/details/${item.mediaKind}/${item.id}?heroTag=${Uri.encodeComponent(heroTag)}',
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.cardTheme.color ?? theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.25 : 0.05,
-                      ),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (posterUrl != null)
-                              Hero(
-                                tag: heroTag,
-                                child: AppCachedImage(
-                                  imageUrl: posterUrl,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            else
-                              Container(
-                                color:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                child: const Icon(Icons.movie_outlined),
-                              ),
-                            if (item.voteAverage > 0)
-                              Positioned(
-                                top: 6,
-                                right: 6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.75),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.star_rounded,
-                                        size: 12,
-                                        color: Color(0xFFFFC107),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        item.voteAverage.toStringAsFixed(1),
-                                        style: GoogleFonts.dmSans(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.displayTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            if (releaseLabel != null && releaseLabel.isNotEmpty)
-                              Text(
-                                releaseLabel,
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11,
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.72,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                '/details/' +
+                    item.mediaKind +
+                    '/' +
+                    item.id.toString() +
+                    '?heroTag=' +
+                    Uri.encodeComponent(heroTag),
               ),
             );
           },
@@ -1628,9 +1641,12 @@ class _QuestTile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+        Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
             Text(
               title,
               style: GoogleFonts.spaceGrotesk(
@@ -1747,9 +1763,12 @@ class _GenreProgressRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+        Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
             Text(
               label,
               style: GoogleFonts.dmSans(

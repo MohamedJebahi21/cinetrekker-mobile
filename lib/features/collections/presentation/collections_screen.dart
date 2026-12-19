@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 
 import '../../../core/auth/auth_controller.dart';
@@ -36,20 +37,8 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
     super.dispose();
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +69,8 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l10n.translate('create_collection'),
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface,
-                    ),
+                  ScreenroomSectionHeading(
+                    title: l10n.translate('create_collection'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -382,7 +366,8 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                             ),
                             onPressed: session == null
                                 ? () => context.push('/auth')
-                                : () => notifier.deleteCollection(collection.id),
+                                : () =>
+                                      notifier.deleteCollection(collection.id),
                           ),
                         ),
                       ),

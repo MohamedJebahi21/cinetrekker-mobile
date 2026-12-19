@@ -136,6 +136,26 @@ class SupabaseRestApi {
     );
   }
 
+  Future<List<Map<String, dynamic>>> updateRows(
+    String table,
+    Map<String, dynamic> values, {
+    required Map<String, dynamic> equals,
+  }) async {
+    final query = <String, dynamic>{
+      for (final entry in equals.entries) entry.key: eqFilter(entry.value),
+    };
+    final response = await _dio.patch<List<dynamic>>(
+      '/$table',
+      queryParameters: query,
+      data: values,
+      options: Options(headers: <String, String>{'Prefer': 'return=representation'}),
+    );
+    return (response.data ?? const <dynamic>[])
+        .whereType<Map>()
+        .map((row) => row.cast<String, dynamic>())
+        .toList(growable: false);
+  }
+
   Future<void> deleteRows(
     String table, {
     Map<String, dynamic> equals = const <String, dynamic>{},

@@ -9,6 +9,8 @@ class HomeFeedData {
     required this.trendingDay,
     required this.trendingWeek,
     required this.nowPlaying,
+    this.popularMovies = const <TmdbMedia>[],
+    this.popularTv = const <TmdbMedia>[],
     required this.continueWatching,
     required this.watchlistPreview,
     required this.genreSuggestions,
@@ -20,12 +22,28 @@ class HomeFeedData {
   final List<TmdbMedia> trendingDay;
   final List<TmdbMedia> trendingWeek;
   final List<TmdbMedia> nowPlaying;
+  final List<TmdbMedia> popularMovies;
+  final List<TmdbMedia> popularTv;
   final List<TmdbMedia> continueWatching;
   final List<TmdbMedia> watchlistPreview;
   final List<TmdbMedia> genreSuggestions;
   final List<UserMediaItem> watched;
   final List<UserMediaItem> watchlist;
   final String? genreName;
+
+  HomeFeedData withContinueWatching(List<TmdbMedia> items) => HomeFeedData(
+    trendingDay: trendingDay,
+    trendingWeek: trendingWeek,
+    nowPlaying: nowPlaying,
+    popularMovies: popularMovies,
+    popularTv: popularTv,
+    continueWatching: items,
+    watchlistPreview: watchlistPreview,
+    genreSuggestions: genreSuggestions,
+    watched: watched,
+    watchlist: watchlist,
+    genreName: genreName,
+  );
 }
 
 class HomeRepository {
@@ -77,65 +95,64 @@ class HomeRepository {
     final followedShows = libraryResults[2] as List<FollowedShowItem>;
     final watchedEpisodes = libraryResults[3] as List<WatchedEpisodeItem>;
 
-    final results = await Future.wait([
-      _tmdbApiService.trending(language: language),
-      _tmdbApiService.trending(language: language, timeWindow: 'week'),
-      _tmdbApiService.nowPlayingMovies(language: language),
-      if (watchlist.isNotEmpty)
-        _tmdbApiService.details(
-          mediaType: watchlist.first.mediaType,
-          mediaId: watchlist.first.mediaId,
-          language: language,
-        ),
-      if (watched.isNotEmpty)
-        _tmdbApiService.details(
-          mediaType: watched.first.mediaType,
-          mediaId: watched.first.mediaId,
-          language: language,
-        ),
+    final catalogs = await Future.wait([
+      _catalogOrEmpty(_tmdbApiService.trending(language: language)),
+      _catalogOrEmpty(
+        _tmdbApiService.trending(language: language, timeWindow: 'week'),
+      ),
+      _catalogOrEmpty(_tmdbApiService.nowPlayingMovies(language: language)),
+      _catalogOrEmpty(
+        _tmdbApiService.discover(mediaType: 'movie', language: language),
+      ),
+      _catalogOrEmpty(
+        _tmdbApiService.discover(mediaType: 'tv', language: language),
+      ),
     ]);
-
-    final trendingDay = results[0] as TmdbPagedResponse<TmdbMedia>;
-    final trendingWeek = results[1] as TmdbPagedResponse<TmdbMedia>;
-    final nowPlaying = results[2] as TmdbPagedResponse<TmdbMedia>;
-    final watchlistDetails = watchlist.isNotEmpty
-        ? results[3] as TmdbMediaDetails
-        : null;
-    final watchedDetails = watched.isNotEmpty
-        ? results[watchlist.isNotEmpty ? 4 : 3] as TmdbMediaDetails
-        : null;
+    final watchlistDetails = watchlist.isEmpty
+        ? null
+        : await _tryDetails(
+            watchlist.first.mediaType,
+            watchlist.first.mediaId,
+            language,
+          );
+    final watchedDetails = watched.isEmpty
+        ? null
+        : await _tryDetails(
+            watched.first.mediaType,
+            watched.first.mediaId,
+            language,
+          );
 
     final genreId = watchedDetails?.genreIds.isNotEmpty == true
         ? watchedDetails!.genreIds.first
         : watchlistDetails?.genreIds.isNotEmpty == true
         ? watchlistDetails!.genreIds.first
         : 878;
-
     final genreName = _genreNames[genreId] ?? 'Sci-Fi & Action';
+    final genreSuggestions = await _catalogOrEmpty(
+      _tmdbApiService.discover(
+        mediaType:
+            watchedDetails?.mediaKind ?? watchlistDetails?.mediaKind ?? 'movie',
+        language: language,
+        params: <String, String>{
+          'with_genres': genreId.toString(),
+          'sort_by': 'popularity.desc',
+        },
+      ),
+    );
 
-    final genreSuggestions = (await _tmdbApiService.discover(
-      mediaType:
-          watchedDetails?.mediaKind ?? watchlistDetails?.mediaKind ?? 'movie',
-      language: language,
-      params: <String, String>{
-        'with_genres': genreId.toString(),
-        'sort_by': 'popularity.desc',
-      },
-    )).results.take(12).toList(growable: false);
-
-    final watchlistPreview = watchlist.isEmpty
-        ? <TmdbMedia>[]
-        : (await Future.wait(
-            watchlist
-                .take(2)
-                .map(
-                  (item) => _tmdbApiService.details(
-                    mediaType: item.mediaType,
-                    mediaId: item.mediaId,
-                    language: language,
-                  ),
-                ),
-          )).map(_mediaFromDetails).toList(growable: false);
+    final watchlistPreview = (await Future.wait(
+      watchlist.take(2).map((item) async {
+        final details = await _tryDetails(
+          item.mediaType,
+          item.mediaId,
+          language,
+        );
+        return details == null
+            ? _mediaFromUserItem(item)
+            : _mediaFromDetails(details);
+      }),
+    )).toList(growable: false);
 
     final continueWatching = await _loadContinueWatching(
       followedShows: followedShows,
@@ -143,19 +160,84 @@ class HomeRepository {
       watched: watched,
       language: language,
     );
+    if (catalogs.every((items) => items.isEmpty) &&
+        continueWatching.isEmpty &&
+        watched.isEmpty &&
+        watchlist.isEmpty) {
+      throw StateError('The catalog is currently unavailable.');
+    }
+
+    final recentWatched = await Future.wait(
+      watched.take(15).map((item) async {
+        if (item.title?.trim().isNotEmpty == true && item.posterPath != null)
+          return item;
+        final details = await _tryDetails(
+          item.mediaType,
+          item.mediaId,
+          language,
+        );
+        if (details == null) return item;
+        return item.copyWith(
+          title: details.displayTitle,
+          posterPath: details.posterPath,
+          backdropPath: details.backdropPath,
+          voteAverage: details.voteAverage,
+          releaseDate: details.releaseDate ?? details.firstAirDate,
+        );
+      }),
+    );
 
     return HomeFeedData(
-      trendingDay: trendingDay.results,
-      trendingWeek: trendingWeek.results,
-      nowPlaying: nowPlaying.results,
+      trendingDay: catalogs[0],
+      trendingWeek: catalogs[1],
+      nowPlaying: catalogs[2],
+      popularMovies: catalogs[3],
+      popularTv: catalogs[4],
       continueWatching: continueWatching,
       watchlistPreview: watchlistPreview,
-      genreSuggestions: genreSuggestions,
+      genreSuggestions: genreSuggestions.take(12).toList(growable: false),
       genreName: genreName,
-      watched: watched,
+      watched: recentWatched,
       watchlist: watchlist,
     );
   }
+
+  Future<List<TmdbMedia>> _catalogOrEmpty(
+    Future<TmdbPagedResponse<TmdbMedia>> request,
+  ) async {
+    try {
+      return (await request).results;
+    } catch (_) {
+      return const <TmdbMedia>[];
+    }
+  }
+
+  Future<TmdbMediaDetails?> _tryDetails(
+    String type,
+    int id,
+    String language,
+  ) async {
+    try {
+      return await _tmdbApiService.details(
+        mediaType: type,
+        mediaId: id,
+        language: language,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  TmdbMedia _mediaFromUserItem(UserMediaItem item) => TmdbMedia(
+    id: item.mediaId,
+    mediaKind: item.mediaType,
+    mediaType: item.mediaType,
+    title: item.title,
+    posterPath: item.posterPath,
+    backdropPath: item.backdropPath,
+    voteAverage: item.voteAverage ?? 0,
+    releaseDate: item.releaseDate,
+  );
 
   Future<List<TmdbMedia>> _loadContinueWatching({
     required List<FollowedShowItem> followedShows,
@@ -163,86 +245,31 @@ class HomeRepository {
     required List<UserMediaItem> watched,
     required String language,
   }) async {
-    final completedTvIds = watched
-        .where((item) => item.mediaType == 'tv' && item.status == 'completed')
-        .map((item) => item.mediaId)
-        .toSet();
-
-    final watchedCountByShowId = <int, int>{};
-    for (final episode in watchedEpisodes) {
-      watchedCountByShowId.update(
-        episode.showId,
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
-    }
-
-    final lastEpisodeByShowId = <int, WatchedEpisodeItem>{};
-    for (final episode in watchedEpisodes) {
-      final existing = lastEpisodeByShowId[episode.showId];
-      if (existing == null) {
-        lastEpisodeByShowId[episode.showId] = episode;
-        continue;
-      }
-
-      final existingStamp =
-          DateTime.tryParse(existing.watchedAt ?? '') ??
-          DateTime.fromMillisecondsSinceEpoch(0);
-      final nextStamp =
-          DateTime.tryParse(episode.watchedAt ?? '') ??
-          DateTime.fromMillisecondsSinceEpoch(0);
-      if (nextStamp.isAfter(existingStamp)) {
-        lastEpisodeByShowId[episode.showId] = episode;
-      }
-    }
-
-    // Only shows with recorded progress belong in Continue Watching.
-    // Following a title is intentionally kept separate: it is a library
-    // action, not evidence that the viewer has started the series.
-    final candidateShowIds = <int>{};
-    for (final show in followedShows) {
-      if ((watchedCountByShowId[show.showId] ?? 0) > 0 ||
-          show.lastWatchedSeason != null ||
-          show.lastWatchedEpisode != null) {
-        candidateShowIds.add(show.showId);
-      }
-    }
-    for (final ep in watchedEpisodes) {
-      candidateShowIds.add(ep.showId);
-    }
-    for (final item in watched) {
-      if (item.mediaType == 'tv' && item.status != 'completed') {
-        candidateShowIds.add(item.mediaId);
-      }
-    }
-    candidateShowIds.removeAll(completedTvIds);
-
-    if (candidateShowIds.isEmpty) {
-      return const <TmdbMedia>[];
-    }
-
-    final sortedShowIds = candidateShowIds.toList()
-      ..sort((a, b) {
-        final aStamp =
-            DateTime.tryParse(lastEpisodeByShowId[a]?.watchedAt ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-        final bStamp =
-            DateTime.tryParse(lastEpisodeByShowId[b]?.watchedAt ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-        return bStamp.compareTo(aStamp);
-      });
-
-    return (await Future.wait(
-      sortedShowIds
-          .take(12)
-          .map(
-            (showId) => _tmdbApiService.details(
-              mediaType: 'tv',
-              mediaId: showId,
-              language: language,
-            ),
-          ),
-    )).map(_mediaFromDetails).toList(growable: false);
+    final ids = continueWatchingShowIds(
+      followedShows: followedShows,
+      watchedEpisodes: watchedEpisodes,
+      watched: watched,
+    ).take(12);
+    return Future.wait(
+      ids.map((id) async {
+        final details = await _tryDetails('tv', id, language);
+        if (details != null) return _mediaFromDetails(details);
+        final show = followedShows
+            .where((item) => item.showId == id)
+            .firstOrNull;
+        final title = watched
+            .where((item) => item.mediaType == 'tv' && item.mediaId == id)
+            .firstOrNull;
+        return TmdbMedia(
+          id: id,
+          mediaKind: 'tv',
+          mediaType: 'tv',
+          name: show?.showName ?? title?.title ?? 'TV Series #$id',
+          posterPath: show?.posterPath ?? title?.posterPath,
+          backdropPath: title?.backdropPath,
+        );
+      }),
+    );
   }
 
   TmdbMedia _mediaFromDetails(TmdbMediaDetails details) {
@@ -269,9 +296,59 @@ class HomeRepository {
   }
 }
 
+/// A followed show is resumable only when there is recorded viewing progress.
+List<int> continueWatchingShowIds({
+  required List<FollowedShowItem> followedShows,
+  required List<WatchedEpisodeItem> watchedEpisodes,
+  required List<UserMediaItem> watched,
+}) {
+  final completed = watched
+      .where((item) => item.mediaType == 'tv' && item.status == 'completed')
+      .map((item) => item.mediaId)
+      .toSet();
+  final candidates =
+      <int>{
+          for (final show in followedShows)
+            if (show.lastWatchedSeason != null &&
+                show.lastWatchedEpisode != null)
+              show.showId,
+          for (final episode in watchedEpisodes) episode.showId,
+          for (final item in watched)
+            if (item.mediaType == 'tv' && item.status == 'watching')
+              item.mediaId,
+        }
+        ..removeAll(completed)
+        ..removeWhere((id) => id <= 0);
+
+  final lastActivity = <int, DateTime>{};
+  void record(int id, String? timestamp) {
+    final date = DateTime.tryParse(timestamp ?? '');
+    if (date != null &&
+        (lastActivity[id] == null || date.isAfter(lastActivity[id]!))) {
+      lastActivity[id] = date;
+    }
+  }
+
+  for (final episode in watchedEpisodes) {
+    record(episode.showId, episode.watchedAt);
+  }
+  for (final item in watched) {
+    if (item.mediaType == 'tv') record(item.mediaId, item.watchedAt);
+  }
+  final ids = candidates.toList();
+  final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+  ids.sort((a, b) {
+    final byDate = (lastActivity[b] ?? epoch).compareTo(
+      lastActivity[a] ?? epoch,
+    );
+    return byDate != 0 ? byDate : a.compareTo(b);
+  });
+  return ids;
+}
+
 final homeRepositoryProvider = Provider<HomeRepository>((ref) {
   return HomeRepository(
     tmdbApiService: ref.read(tmdbApiServiceProvider),
-    userLibraryRepository: ref.read(userLibraryRepositoryProvider),
+    userLibraryRepository: ref.watch(userLibraryRepositoryProvider),
   );
 });

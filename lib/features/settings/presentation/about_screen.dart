@@ -31,7 +31,17 @@ class AboutScreen extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 20),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(
+                    theme.colorScheme.primary.withValues(alpha: 0.20),
+                    theme.colorScheme.surface,
+                  ),
+                  theme.cardTheme.color ?? theme.colorScheme.surface,
+                ],
+              ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: theme.colorScheme.primary.withValues(alpha: 0.3),
@@ -56,7 +66,7 @@ class AboutScreen extends ConsumerWidget {
                     Text(
                       'CineTrekker',
                       style: GoogleFonts.spaceGrotesk(
-                        fontSize: 20,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurface,
                       ),

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/accessibility/text_scale_controller.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/content_safety/content_safety_controller.dart';
@@ -551,20 +552,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   String? _localizedReminderResultMessage(
     ReminderScheduleResult result,
@@ -655,15 +644,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // Section: Theme
-          Text(
-            l10n.translate('theme'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
+          ScreenroomSectionHeading(title: l10n.translate('theme')),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(4),
@@ -701,9 +682,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           decoration: BoxDecoration(
                             color: isActive
-                                ? (isDark
-                                      ? theme.cardTheme.color
-                                      : Colors.white)
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.16,
+                                  )
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: isActive
@@ -740,15 +721,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // Section: Language
-          Text(
-            l10n.translate('language'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
+          ScreenroomSectionHeading(title: l10n.translate('language')),
           const SizedBox(height: 10),
           DropdownButtonFormField<CineTrekkerLocaleStyle>(
             initialValue: localeStyle,
@@ -801,14 +774,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Section: Accessibility
           Semantics(
             header: true,
-            child: Text(
-              l10n.translate('accessibility'),
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
-                color: theme.colorScheme.onSurface,
-              ),
+            child: ScreenroomSectionHeading(
+              title: l10n.translate('accessibility'),
             ),
           ),
           const SizedBox(height: 10),
@@ -901,9 +868,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+                Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                     Row(
                       children: [
                         Icon(
@@ -996,9 +966,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
+                  child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                       Text(
                         "0.85× ${l10n.translate('settings_compact')}",
                         style: GoogleFonts.dmSans(
@@ -1120,14 +1093,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // Section: Account
-          Text(
-            l10n.translate('settings_account_heading'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('settings_account_heading'),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1220,14 +1187,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           const SizedBox(height: 24),
 
-          Text(
-            l10n.translate('episode_reminders_heading'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('episode_reminders_heading'),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1415,14 +1376,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // Section: App & updates
-          Text(
-            l10n.translate('settings_app_updates_heading'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('settings_app_updates_heading'),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1744,14 +1699,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // Section: Data & Privacy
-          Text(
-            l10n.translate('settings_data_privacy_heading'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('settings_data_privacy_heading'),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1884,14 +1833,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // Section: Privacy & Safety
-          Text(
-            l10n.translate('settings_privacy_safety_heading'),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: theme.colorScheme.onSurface,
-            ),
+          ScreenroomSectionHeading(
+            title: l10n.translate('settings_privacy_safety_heading'),
           ),
           const SizedBox(height: 10),
           Form(

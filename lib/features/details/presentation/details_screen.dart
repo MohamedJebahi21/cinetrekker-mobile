@@ -20,6 +20,7 @@ import '../../../core/motion/motion_tokens.dart';
 import '../../../shared/widgets/app_cached_image.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
+import '../../../shared/widgets/personal_rating_selector.dart';
 import '../../profile/presentation/profile_controller.dart';
 import '../../social/presentation/comments_controller.dart';
 import '../../tv_tracking/presentation/tv_tracking_controller.dart';
@@ -316,7 +317,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
 
                         // 4. Where to Watch / Streaming Badges
                         if (state.details!.watchProviders != null &&
-                            !state.details!.watchProviders!.isEmpty) ...[
+                            state.details!.watchProviders!.flatrate.isNotEmpty) ...[
                           _WhereToWatchSection(
                             providers: state.details!.watchProviders!,
                             localizations: l10n,
@@ -373,6 +374,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                     child: _CommentsSection(
                       mediaType: widget.mediaType,
                       mediaId: widget.mediaId,
+                      details: state.details!,
                     ),
                   ),
                   const SizedBox(height: 40),
@@ -528,37 +530,39 @@ class _TrailerPlayerSheetState extends State<_TrailerPlayerSheet>
               ),
               const SizedBox(height: 16),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.movie_filter_rounded,
+                        color: theme.colorScheme.primary),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.translate('trailer_preview'),
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        Text(
-                          widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        Text(l10n.translate('trailer_preview'),
                           style: GoogleFonts.dmSans(
-                            fontSize: 12.5,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.72,
-                            ),
-                          ),
-                        ),
+                            fontSize: 12, fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.primary,
+                          )),
+                        Text(widget.title,
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 20, fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          )),
                       ],
                     ),
                   ),
                   IconButton(
                     tooltip: l10n.translate('close_trailer'),
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -637,67 +641,45 @@ class _TrailerPlayerSheetState extends State<_TrailerPlayerSheet>
                         Haptics.buttonTap();
                         await _controller.playVideo();
                       },
-                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(l10n.translate('play_in_app')),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        Haptics.buttonTap();
-                        try {
-                          final opened = await launchUrl(
-                            Uri.parse(youtubeUrl),
-                            mode: LaunchMode.externalNonBrowserApplication,
-                          );
-                          if (!opened && context.mounted) {
-                            _showYouTubeAppUnavailable(context);
-                          }
-                        } catch (_) {
-                          if (context.mounted) {
-                            _showYouTubeAppUnavailable(context);
-                          }
-                        }
-                      },
-                      icon: const Icon(Icons.smart_display_outlined, size: 18),
-                      label: Text(l10n.translate('open_youtube_app')),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: l10n.translate('open_youtube_app'),
+                    icon: const Icon(Icons.smart_display_outlined),
+                    onPressed: () async {
+                      Haptics.buttonTap();
+                      try {
+                        final opened = await launchUrl(
+                          Uri.parse(youtubeUrl),
+                          mode: LaunchMode.externalNonBrowserApplication,
+                        );
+                        if (!opened && context.mounted) _showYouTubeAppUnavailable(context);
+                      } catch (_) {
+                        if (context.mounted) _showYouTubeAppUnavailable(context);
+                      }
+                    },
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton.icon(
-                  onPressed: () async {
-                    Haptics.success();
-                    await Clipboard.setData(ClipboardData(text: youtubeUrl));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: l10n.translate('copy_trailer_link'),
+                    icon: const Icon(Icons.copy_rounded),
+                    onPressed: () async {
+                      Haptics.success();
+                      await Clipboard.setData(ClipboardData(text: youtubeUrl));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                           content: Text(l10n.translate('trailer_link_copied')),
                           behavior: SnackBarBehavior.floating,
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: Text(l10n.translate('copy_trailer_link')),
-                ),
+                          duration: const Duration(seconds: 2),
+                        ));
+                      }
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -746,9 +728,9 @@ class _DetailsHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Poster with glass border
+        // Compact poster alongside the title and viewing information.
         Container(
-          width: 110,
+          width: 88,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
@@ -783,7 +765,7 @@ class _DetailsHeader extends StatelessWidget {
               Text(
                 details.displayTitle,
                 style: GoogleFonts.spaceGrotesk(
-                  fontSize: 21,
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.5,
                   color: theme.colorScheme.onSurface,
@@ -1221,10 +1203,18 @@ class _ActionBar extends ConsumerWidget {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: FilledButton.icon(
+      child: LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 340 ||
+            MediaQuery.textScalerOf(context).scale(16) > 20;
+        return Flex(
+          direction: compact ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+          Flexible(
+            fit: compact ? FlexFit.loose : FlexFit.tight,
+            child: SizedBox(
+              width: compact ? double.infinity : null,
+              child: FilledButton.icon(
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 messenger.hideCurrentSnackBar();
@@ -1319,10 +1309,14 @@ class _ActionBar extends ConsumerWidget {
                 ),
               ),
             ),
+            ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Semantics(
+          const SizedBox(width: 8, height: 8),
+          Flexible(
+            fit: compact ? FlexFit.loose : FlexFit.tight,
+            child: SizedBox(
+              width: compact ? double.infinity : null,
+              child: Semantics(
               button: true,
               label: isWatched
                   ? l10n.translate('watched')
@@ -1364,8 +1358,9 @@ class _ActionBar extends ConsumerWidget {
                 ),
               ),
             ),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 8, height: 8),
           Semantics(
             button: true,
             label: isFavorite
@@ -1446,14 +1441,18 @@ class _ActionBar extends ConsumerWidget {
               ),
             ),
           ),
-        ],
-      ),
+          ],
+        );
+      }),
     );
   }
 
   void _showWatchedDialog(BuildContext context, WidgetRef ref) {
     final l10n = ref.read(appLocalizationsProvider);
-    double rating = 0.0;
+    final existing = ref.read(watchlistControllerProvider).watched.where(
+      (item) => item.mediaId == mediaId && item.mediaType == mediaType,
+    ).firstOrNull;
+    double rating = existing?.rating ?? 0.0;
     bool saving = false;
     final currentlyWatched = ref
         .read(watchlistControllerProvider)
@@ -1462,7 +1461,7 @@ class _ActionBar extends ConsumerWidget {
       context: context,
       builder: (dialogCtx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (_, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
@@ -1473,6 +1472,7 @@ class _ActionBar extends ConsumerWidget {
                     : l10n.translate('mark_as_watched'),
                 style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
               ),
+              scrollable: true,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1481,29 +1481,12 @@ class _ActionBar extends ConsumerWidget {
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    rating == 0
-                        ? l10n.translate('personal_rating_optional')
-                        : '${l10n.translate('your_rating')}: ${rating.toStringAsFixed(1)} / 10',
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Slider(
+                  PersonalRatingSelector(
                     value: rating,
-                    min: 0.0,
-                    max: 10.0,
-                    divisions: 20,
-                    label: rating == 0
-                        ? l10n.translate('no_rating')
-                        : rating.toStringAsFixed(1),
-                    onChanged: saving
-                        ? null
-                        : (val) {
-                            if (val != rating) Haptics.selection();
-                            setDialogState(() => rating = val);
-                          },
+                    label: l10n.translate('your_rating'),
+                    noRatingLabel: l10n.translate('personal_rating_optional'),
+                    onChanged: saving ? null : (value) =>
+                        setDialogState(() => rating = value),
                   ),
                 ],
               ),
@@ -1525,7 +1508,9 @@ class _ActionBar extends ConsumerWidget {
                                 Navigator.of(dialogCtx).pop();
                               }
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                final messenger = ScaffoldMessenger.of(context);
+                                messenger.hideCurrentSnackBar();
+                                messenger.showSnackBar(
                                   SnackBar(
                                     content: Text(
                                       l10n.translate('remove_history'),
@@ -1581,16 +1566,21 @@ class _ActionBar extends ConsumerWidget {
                               Navigator.of(dialogCtx).pop();
                             }
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger.hideCurrentSnackBar();
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(
                                     '${l10n.translate('marked_title_as_watched', {'title': details.displayTitle})}${rating > 0 ? ' (${rating.toStringAsFixed(1)} ★)' : ''}',
                                   ),
                                   duration: const Duration(seconds: 4),
+                                  persist: false,
+                                  showCloseIcon: true,
                                   behavior: SnackBarBehavior.floating,
                                   action: SnackBarAction(
                                     label: l10n.translate('story_card'),
                                     onPressed: () {
+                                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
                                       _openStoryCardDialog(
                                         context,
                                         details,
@@ -1667,8 +1657,11 @@ class _WhereToWatchSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Row(
                 children: [
@@ -1720,34 +1713,6 @@ class _WhereToWatchSection extends StatelessWidget {
             const SizedBox(height: 12),
           ],
 
-          if (providers.rent.isNotEmpty) ...[
-            Text(
-              localizations.translate('rent').toUpperCase(),
-              style: GoogleFonts.dmSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
-              ),
-            ),
-            const SizedBox(height: 6),
-            _ProviderLogos(items: providers.rent, link: providers.link),
-            const SizedBox(height: 12),
-          ],
-
-          if (providers.buy.isNotEmpty) ...[
-            Text(
-              localizations.translate('buy').toUpperCase(),
-              style: GoogleFonts.dmSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
-              ),
-            ),
-            const SizedBox(height: 6),
-            _ProviderLogos(items: providers.buy, link: providers.link),
-          ],
         ],
       ),
     );
@@ -2408,10 +2373,15 @@ class _MediaRail extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _CommentsSection extends ConsumerStatefulWidget {
-  const _CommentsSection({required this.mediaType, required this.mediaId});
+  const _CommentsSection({
+    required this.mediaType,
+    required this.mediaId,
+    required this.details,
+  });
 
   final String mediaType;
   final int mediaId;
+  final TmdbMediaDetails details;
 
   @override
   ConsumerState<_CommentsSection> createState() => _CommentsSectionState();
@@ -2419,8 +2389,37 @@ class _CommentsSection extends ConsumerStatefulWidget {
 
 class _CommentsSectionState extends ConsumerState<_CommentsSection> {
   final _commentController = TextEditingController();
-  double _rating = 0.0;
+  double? _draftRating;
+  bool _saving = false;
   bool _spoiler = false;
+
+  Future<bool> _saveRating(double rating) async {
+    final details = widget.details;
+    try {
+      await ref.read(watchlistControllerProvider.notifier).markWatched(
+        mediaId: widget.mediaId,
+        mediaType: widget.mediaType,
+        rating: rating > 0 ? rating : null,
+        title: details.displayTitle,
+        posterPath: details.posterPath,
+        backdropPath: details.backdropPath,
+        voteAverage: details.voteAverage,
+        releaseDate: details.releaseDate ?? details.firstAirDate,
+      );
+      if (!mounted) return false;
+      Haptics.markWatched();
+      setState(() => _draftRating = null);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ref.read(appLocalizationsProvider).translate('could_not_save_view')),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+      return false;
+    }
+  }
 
   @override
   void dispose() {
@@ -2435,6 +2434,10 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
     final session = ref.watch(authControllerProvider).valueOrNull;
     final theme = Theme.of(context);
     final l10n = ref.watch(appLocalizationsProvider);
+    final watched = ref.watch(watchlistControllerProvider).watched.where(
+      (item) => item.mediaId == widget.mediaId && item.mediaType == widget.mediaType,
+    ).firstOrNull;
+    final rating = _draftRating ?? watched?.rating ?? 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2520,76 +2523,58 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Text(
-                      '${l10n.translate('your_rating')}: ',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                    ),
-                    ...List.generate(5, (index) {
-                      final starVal = (index + 1) * 2.0;
-                      final isSelected = _rating >= starVal;
-                      return GestureDetector(
-                        onTap: () => setState(
-                          () => _rating = _rating == starVal ? 0.0 : starVal,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Icon(
-                            isSelected
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            size: 22,
-                            color: isSelected
-                                ? const Color(0xFFFFC107)
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.72,
-                                  ),
-                          ),
-                        ),
-                      );
-                    }),
-                    if (_rating > 0) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        '${_rating.toInt()}/10',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFFC107),
-                        ),
-                      ),
-                    ],
-                  ],
+                PersonalRatingSelector(
+                  value: rating,
+                  label: l10n.translate('your_rating'),
+                  noRatingLabel: l10n.translate('personal_rating_optional'),
+                  onChanged: _saving ? null : (value) =>
+                      setState(() => _draftRating = value),
                 ),
+                if (_draftRating != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: _saving ? null : () async {
+                        setState(() => _saving = true);
+                        await _saveRating(rating);
+                        if (mounted) setState(() => _saving = false);
+                      },
+                      child: Text(l10n.translate('save_rating')),
+                    ),
+                  ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilterChip(
                       label: Text(l10n.translate('spoiler')),
                       selected: _spoiler,
                       onSelected: (val) => setState(() => _spoiler = val),
                     ),
-                    const Spacer(),
                     FilledButton(
-                      onPressed: () async {
+                      onPressed: _saving ? null : () async {
                         final text = _commentController.text.trim();
                         if (text.isEmpty) return;
-                        await notifier.addComment(
+                        setState(() => _saving = true);
+                        if (_draftRating != null && !await _saveRating(rating)) {
+                          if (mounted) setState(() => _saving = false);
+                          return;
+                        }
+                        final posted = await notifier.addComment(
                           mediaType: widget.mediaType,
                           mediaId: widget.mediaId,
                           content: text,
                           containsSpoiler: _spoiler,
-                          rating: _rating > 0 ? _rating : null,
+                          rating: rating > 0 ? rating : null,
                         );
-                        _commentController.clear();
-                        setState(() => _rating = 0.0);
+                        if (!mounted) return;
+                        if (posted) _commentController.clear();
+                        setState(() {
+                          _saving = false;
+                          if (posted) _spoiler = false;
+                        });
                       },
                       child: Text(l10n.translate('post_review')),
                     ),
@@ -2605,7 +2590,8 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: AppErrorCard(
-              message: state.error!,
+              title: l10n.translate('reviews_comments'),
+              message: l10n.translate('reviews_unavailable'),
               onRetry: () => notifier.load(
                 mediaId: widget.mediaId,
                 mediaType: widget.mediaType,
@@ -2614,6 +2600,8 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
           ),
         if (state.isLoading)
           const Center(child: CircularProgressIndicator.adaptive())
+        else if (state.error != null)
+          const SizedBox.shrink()
         else if (state.comments.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -2632,6 +2620,9 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final comment = state.comments[index];
+              final commentRating = comment.userId == session?.user.id
+                  ? watched?.rating
+                  : comment.rating;
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -2652,14 +2643,20 @@ class _CommentsSectionState extends ConsumerState<_CommentsSection> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
+                        Expanded(child: Text(
                           comment.displayName ?? 'Anonymous',
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.onSurface,
                           ),
-                        ),
+                        )),
+                        if (commentRating != null && commentRating > 0)
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC107)),
+                            Text(commentRating.toStringAsFixed(1) + ' / 10',
+                              style: theme.textTheme.labelMedium),
+                          ]),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -2751,9 +2748,12 @@ void _showShareModal(
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+            Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
                 Text(
                   localizations.translate('share_title'),
                   style: GoogleFonts.spaceGrotesk(

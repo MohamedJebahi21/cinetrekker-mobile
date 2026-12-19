@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
@@ -47,20 +48,8 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
     return '${date.day}/${date.month}';
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context) {
@@ -107,15 +96,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              l10n.translate('notifications'),
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
+            ScreenroomSectionHeading(title: l10n.translate('notifications')),
             const SizedBox(height: 12),
             if (state.isLoading)
               LinearProgressIndicator(

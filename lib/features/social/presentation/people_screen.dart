@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../shared/widgets/screenroom_widgets.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 
 import '../../../core/auth/auth_controller.dart';
@@ -28,20 +29,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     });
   }
 
-  BoxDecoration _glassCard(ThemeData theme, bool isDark) {
-    return BoxDecoration(
-      color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
+  BoxDecoration _glassCard(ThemeData theme, bool isDark) =>
+      screenroomPanelDecoration(theme);
 
   @override
   Widget build(BuildContext context) {
@@ -164,12 +153,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                               ),
                             ),
                             child: CircleAvatar(
-                              backgroundColor: theme.colorScheme.primary.withValues(
-                                alpha: 0.12,
-                              ),
+                              backgroundColor: theme.colorScheme.primary
+                                  .withValues(alpha: 0.12),
                               backgroundImage: person.avatarUrl == null
                                   ? null
-                                  : CachedNetworkImageProvider(person.avatarUrl!),
+                                  : CachedNetworkImageProvider(
+                                      person.avatarUrl!,
+                                    ),
                               child: person.avatarUrl == null
                                   ? Icon(
                                       Icons.person_rounded,
@@ -206,9 +196,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                       return;
                                     }
                                     if (isFollowing) {
-                                      await controller.unfollowUser(person.userId);
+                                      await controller.unfollowUser(
+                                        person.userId,
+                                      );
                                     } else {
-                                      await controller.followUser(person.userId);
+                                      await controller.followUser(
+                                        person.userId,
+                                      );
                                     }
                                   },
                             style: FilledButton.styleFrom(

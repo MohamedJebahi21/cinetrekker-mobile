@@ -58,7 +58,7 @@ class CommentsController extends Notifier<CommentsState> {
     }
   }
 
-  Future<void> addComment({
+  Future<bool> addComment({
     required int mediaId,
     required String mediaType,
     required String content,
@@ -73,10 +73,13 @@ class CommentsController extends Notifier<CommentsState> {
         mediaType: mediaType,
         content: content,
         containsSpoiler: containsSpoiler,
+        rating: rating,
       );
       await load(mediaId: mediaId, mediaType: mediaType);
+      return true;
     } catch (error) {
       state = state.copyWith(error: describeAppError(error));
+      return false;
     }
   }
 

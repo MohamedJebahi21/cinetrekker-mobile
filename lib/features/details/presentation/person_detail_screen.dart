@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../shared/widgets/screenroom_widgets.dart';
 
 import '../../../core/api/tmdb_api_service.dart';
 import '../../../core/errors/app_error_messages.dart';
@@ -172,13 +173,8 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                         _PersonHeader(person: person, localizations: l10n),
                         const SizedBox(height: 20),
                         if ((person.biography ?? '').isNotEmpty) ...[
-                          Text(
-                            l10n.translate('biography'),
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
+                          ScreenroomSectionHeading(
+                            title: l10n.translate('biography'),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -194,14 +190,8 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                           const SizedBox(height: 24),
                         ],
                         if (person.combinedCredits.isNotEmpty) ...[
-                          Text(
-                            l10n.translate('known_for'),
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.4,
-                              color: theme.colorScheme.onSurface,
-                            ),
+                          ScreenroomSectionHeading(
+                            title: l10n.translate('known_for'),
                           ),
                           const SizedBox(height: 14),
                           SizedBox(
@@ -350,22 +340,9 @@ class _PersonHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: screenroomPanelDecoration(theme),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

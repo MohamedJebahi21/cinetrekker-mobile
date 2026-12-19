@@ -72,9 +72,10 @@ class AppTheme {
 
     final textTheme = useGoogleFonts
         ? () {
-            final dmSans = GoogleFonts.dmSansTextTheme(
-              baseTextTheme,
-            ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+            final dmSans = GoogleFonts.dmSansTextTheme(baseTextTheme).apply(
+              bodyColor: scheme.onSurface,
+              displayColor: scheme.onSurface,
+            );
 
             return dmSans.copyWith(
               displayLarge: GoogleFonts.spaceGrotesk(
@@ -155,7 +156,7 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
-          letterSpacing: -0.2,
+          letterSpacing: -0.7,
         ),
       ),
       cardTheme: CardThemeData(
@@ -164,7 +165,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: borderColor, width: 1),
         ),
       ),
@@ -174,7 +175,7 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(11),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
@@ -199,6 +200,29 @@ class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.primary,
+        textColor: scheme.onSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: cardColor,
+        selectedColor: scheme.primary.withValues(alpha: 0.16),
+        side: BorderSide(color: borderColor),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: cardColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.primary.withValues(alpha: 0.15),
