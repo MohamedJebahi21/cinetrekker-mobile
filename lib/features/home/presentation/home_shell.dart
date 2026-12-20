@@ -413,7 +413,7 @@ class _ToggleChip extends StatelessWidget {
   }
 }
 
-class _ContinueWatchingSection extends StatelessWidget {
+class _ContinueWatchingSection extends ConsumerWidget {
   const _ContinueWatchingSection({
     required this.title,
     required this.items,
@@ -425,164 +425,58 @@ class _ContinueWatchingSection extends StatelessWidget {
   final void Function(TmdbMedia item) onItemTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+    final l10n = ref.watch(appLocalizationsProvider);
+    final extraHeight =
+        (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0.0, 32.0) * 6;
     return _SectionContainer(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: theme.colorScheme.primary.withValues(alpha: 0.15),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [const Color(0xFF1E1418), theme.colorScheme.surface]
-                : [
-                    theme.colorScheme.surface,
-                    theme.colorScheme.surfaceContainerLowest,
-                  ],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with red Play icon, Title, and TV Tracker button
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.play_circle_fill_rounded,
-                            color: theme.colorScheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.3,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Pick up the next released episode without hunting through your library.',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (items.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_awesome_rounded,
-                                    color: theme.colorScheme.primary,
-                                    size: 11,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${items.length} ready to resume',
-                                    style: GoogleFonts.dmSans(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
+                Container(
+                  width: 3,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                OutlinedButton(
-                  onPressed: () => context.push('/tv-tracking'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    'TV Tracker',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                    title,
+                    style: GoogleFonts.spaceGrotesk(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
+                TextButton(
+                  onPressed: () => context.push('/tv-tracking'),
+                  child: Text(l10n.translate('tv_tracking')),
+                ),
               ],
             ),
-            const SizedBox(height: 14),
-
-            SizedBox(
-              height: 300 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0.0, 32.0) * 6,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  return _ContinueWatchingCard(
-                    item: item,
-                    onTap: () => onItemTap(item),
-                  );
-                },
+          ),
+          SizedBox(
+            height: 266 + extraHeight,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) => _ContinueWatchingCard(
+                item: items[index],
+                onTap: () => onItemTap(items[index]),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -590,12 +484,12 @@ class _ContinueWatchingSection extends StatelessWidget {
 
 class _ContinueWatchingCard extends ConsumerStatefulWidget {
   const _ContinueWatchingCard({required this.item, required this.onTap});
-
   final TmdbMedia item;
   final VoidCallback onTap;
 
   @override
-  ConsumerState<_ContinueWatchingCard> createState() => _ContinueWatchingCardState();
+  ConsumerState<_ContinueWatchingCard> createState() =>
+      _ContinueWatchingCardState();
 }
 
 class _ContinueWatchingCardState extends ConsumerState<_ContinueWatchingCard> {
@@ -607,20 +501,27 @@ class _ContinueWatchingCardState extends ConsumerState<_ContinueWatchingCard> {
     final l10n = ref.read(appLocalizationsProvider);
     final item = widget.item;
     try {
-      await ref.read(tvTrackingControllerProvider.notifier).markEpisodeWatched(
-        showId: item.id, seasonNumber: next.seasonNumber,
-        episodeNumber: next.episodeNumber, episodeName: next.name,
-        airDate: next.airDate, showName: item.displayTitle,
-        posterPath: item.posterPath,
-      );
+      await ref
+          .read(tvTrackingControllerProvider.notifier)
+          .markEpisodeWatched(
+            showId: item.id,
+            seasonNumber: next.seasonNumber,
+            episodeNumber: next.episodeNumber,
+            episodeName: next.name,
+            airDate: next.airDate,
+            showName: item.displayTitle,
+            posterPath: item.posterPath,
+          );
       Haptics.markWatched();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.translate('episode_marked_watched'))),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.translate('episode_marked_watched'))),
+        );
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.translate('could_not_update_history'))),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.translate('could_not_update_history'))),
+        );
     } finally {
       if (mounted) setState(() => _marking = false);
     }
@@ -629,212 +530,123 @@ class _ContinueWatchingCardState extends ConsumerState<_ContinueWatchingCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final onTap = widget.onTap;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final backdropUrl = item.backdropPath != null
-        ? 'https://image.tmdb.org/t/p/w780${item.backdropPath}'
-        : (item.posterPath != null
-              ? 'https://image.tmdb.org/t/p/w500${item.posterPath}'
-              : null);
-
-    final nextEpisode = ref.watch(nextEpisodeForShowProvider(item.id));
-    final tvState = ref.watch(tvTrackingControllerProvider);
-    final watchedList =
-        tvState.watchedEpisodes.where((ep) => ep.showId == item.id).toList()
-          ..sort((a, b) {
-            final aWatchedAt =
-                DateTime.tryParse(a.watchedAt ?? '') ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final bWatchedAt =
-                DateTime.tryParse(b.watchedAt ?? '') ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            return bWatchedAt.compareTo(aWatchedAt);
-          });
-
-    final next = nextEpisode.isLoading ? null : nextEpisode.valueOrNull;
-    final nextEpisodeLabel = next == null
-        ? 'Next Up'
-        : 'Season ${next.seasonNumber} · Episode ${next.episodeNumber}';
-    final progressValue = (watchedList.length / (watchedList.length + 3)).clamp(0.15, 0.95);
-
-    return BouncyPressable(
-      onTap: onTap,
-      child: Container(
-        width: 220,
-        decoration: BoxDecoration(
-          color: theme.cardTheme.color ?? theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image Thumbnail with dark gradient & progress chip
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 100,
-                    width: double.infinity,
-                    child: backdropUrl != null
-                        ? AppCachedImage(
-                            imageUrl: backdropUrl,
-                            fit: BoxFit.cover,
-                            errorIcon: Icons.tv_outlined,
-                          )
-                        : Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: const Icon(Icons.tv_outlined),
-                          ),
-                  ),
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.65),
-                          ],
+    final colors = theme.colorScheme;
+    final l10n = ref.watch(appLocalizationsProvider);
+    final episode = ref.watch(nextEpisodeForShowProvider(item.id));
+    final next = episode.isLoading ? null : episode.valueOrNull;
+    final path = item.backdropPath ?? item.posterPath;
+    return Container(
+      width: 252,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            label: item.displayTitle,
+            child: InkWell(
+              onTap: widget.onTap,
+              child: SizedBox(
+                width: double.infinity,
+                height: 126,
+                child: path == null
+                    ? ColoredBox(
+                        color: colors.surfaceContainerHighest,
+                        child: Icon(
+                          Icons.tv_outlined,
+                          color: colors.onSurfaceVariant,
                         ),
+                      )
+                    : AppCachedImage(
+                        imageUrl: 'https://image.tmdb.org/t/p/w780$path',
+                        fit: BoxFit.cover,
+                        errorIcon: Icons.tv_outlined,
+                      ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: widget.onTap,
+                    child: Text(
+                      item.displayTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
                       ),
                     ),
                   ),
-                  Positioned(
-                    bottom: 6,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.7),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
+                  const SizedBox(height: 3),
+                  Text(
+                    next == null
+                        ? l10n.translate('tv_tracking')
+                        : 'S${next.seasonNumber} · E${next.episodeNumber}  ·  ${next.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.dmSans(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _marking
+                          ? null
+                          : episode.hasError
+                          ? () => ref.invalidate(
+                              nextEpisodeForShowProvider(item.id),
+                            )
+                          : next == null
+                          ? null
+                          : () => _markNext(next),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.primary,
+                        side: BorderSide(
+                          color: colors.primary.withValues(alpha: 0.5),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
                         ),
                       ),
-                      child: Text(
-                        'Next Up',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      icon: _marking
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check_rounded, size: 18),
+                      label: Text(
+                        l10n.translate(
+                          episode.hasError ? 'try_again' : 'mark_next_episode',
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ),
                 ],
               ),
-
-              // Title and details
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'TV Series',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    // Compact next-episode cue. This avoids a decorative
-                    // stripe while keeping the resume action visually clear.
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.09,
-                        ),
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_arrow_rounded,
-                            size: 14,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              nextEpisodeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.dmSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Progress bar
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: progressValue,
-                        minHeight: 3,
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _marking
-                          ? null
-                          : nextEpisode.hasError
-                          ? () => ref.invalidate(nextEpisodeForShowProvider(item.id))
-                          : next == null ? null : () => _markNext(next),
-                      icon: _marking
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                      label: Text(ref.watch(appLocalizationsProvider).translate(
-                        nextEpisode.hasError ? 'try_again' : 'mark_next_episode',
-                      )),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

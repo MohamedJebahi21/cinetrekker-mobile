@@ -304,17 +304,31 @@ class TvTrackingController extends Notifier<TvTrackingState> {
 
   Future<void> unfollowShow({required int showId}) async {
     final previousFollowed = state.followedShows;
+    final previousEpisodes = state.watchedEpisodes;
     state = state.copyWith(
       followedShows: state.followedShows
           .where((s) => s.showId != showId)
           .toList(),
+      watchedEpisodes: state.watchedEpisodes
+          .where((ep) => ep.showId != showId)
+          .toList(),
+      recentEpisodes: state.recentEpisodes
+          .where((ep) => ep.showId != showId)
+          .toList(),
+      continueWatching: state.continueWatching
+          .where((s) => s.followedShow.showId != showId)
+          .toList(),
     );
-
     try {
-      await ref.read(userLibraryRepositoryProvider).unfollowShow(showId: showId);
+      await ref
+          .read(userLibraryRepositoryProvider)
+          .unfollowShow(showId: showId);
       await load(silent: true);
     } catch (_) {
-      state = state.copyWith(followedShows: previousFollowed);
+      state = state.copyWith(
+        followedShows: previousFollowed,
+        watchedEpisodes: previousEpisodes,
+      );
       rethrow;
     }
   }
@@ -457,15 +471,13 @@ class TvTrackingController extends Notifier<TvTrackingState> {
     );
 
     try {
-      for (final ep in episodes) {
-        await ref
-            .read(userLibraryRepositoryProvider)
-            .removeEpisodeWatched(
-              showId: showId,
-              seasonNumber: seasonNumber,
-              episodeNumber: ep.episodeNumber,
-            );
-      }
+      await ref
+          .read(userLibraryRepositoryProvider)
+          .removeSeasonWatched(
+            showId: showId,
+            seasonNumber: seasonNumber,
+            episodeNumbers: episodes.map((ep) => ep.episodeNumber).toList(),
+          );
       await load(silent: true);
     } catch (_) {
       state = state.copyWith(watchedEpisodes: previousEpisodes);

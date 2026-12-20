@@ -24,6 +24,7 @@ import '../../../shared/widgets/personal_rating_selector.dart';
 import '../../profile/presentation/profile_controller.dart';
 import '../../social/presentation/comments_controller.dart';
 import '../../tv_tracking/presentation/tv_tracking_controller.dart';
+import '../../tv_tracking/presentation/confirm_remove_tracking.dart';
 import '../../watchlist/presentation/watchlist_controller.dart';
 import '../../../core/accessibility/app_semantics.dart';
 import '../../../shared/widgets/skeleton_loaders.dart';
@@ -1795,6 +1796,7 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
   int _selectedSeasonNumber = 1;
   TmdbSeasonDetails? _seasonData;
   bool _loadingSeason = false;
+  bool _updatingSeason = false;
   final _seasonCache = <int, TmdbSeasonDetails>{};
 
   @override
@@ -1896,6 +1898,7 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                 ),
                 onPressed: () async {
                   if (followed) {
+                    if (!await confirmRemoveTracking(context, l10n)) return;
                     Haptics.light();
                     await controller.unfollowShow(showId: widget.tvId);
                   } else {
@@ -1935,10 +1938,12 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                         child: ChoiceChip(
                           label: Text(s.name),
                           selected: isSelected,
-                          onSelected: (_) {
-                            Haptics.tabSwitch();
-                            _loadSeason(s.seasonNumber);
-                          },
+                          onSelected: _updatingSeason
+                              ? null
+                              : (_) {
+                                  Haptics.tabSwitch();
+                                  _loadSeason(s.seasonNumber);
+                                },
                           selectedColor: theme.colorScheme.primary.withValues(
                             alpha: 0.2,
                           ),
@@ -1973,49 +1978,72 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                         );
 
                     return TextButton.icon(
-                      onPressed: () async {
-                        if (isSeasonFullyWatched) {
-                          Haptics.selection();
-                          await controller.unmarkSeasonWatched(
-                            showId: widget.tvId,
-                            seasonNumber: _selectedSeasonNumber,
-                            episodes: seasonEpisodes,
-                          );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.translate('unmarked_season', {
-                                    'number': '$_selectedSeasonNumber',
-                                  }),
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        } else {
-                          Haptics.markWatched();
-                          await controller.markSeasonWatched(
-                            showId: widget.tvId,
-                            seasonNumber: _selectedSeasonNumber,
-                            episodes: seasonEpisodes,
-                            showName: widget.details.displayTitle,
-                            posterPath: widget.details.posterPath,
-                          );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.translate('marked_season_watched', {
-                                    'number': '$_selectedSeasonNumber',
-                                  }),
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        }
-                      },
+                      onPressed: _updatingSeason
+                          ? null
+                          : () async {
+                              setState(() => _updatingSeason = true);
+                              try {
+                                if (isSeasonFullyWatched) {
+                                  Haptics.selection();
+                                  await controller.unmarkSeasonWatched(
+                                    showId: widget.tvId,
+                                    seasonNumber: _selectedSeasonNumber,
+                                    episodes: seasonEpisodes,
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          l10n.translate('unmarked_season', {
+                                            'number': '$_selectedSeasonNumber',
+                                          }),
+                                        ),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  Haptics.markWatched();
+                                  await controller.markSeasonWatched(
+                                    showId: widget.tvId,
+                                    seasonNumber: _selectedSeasonNumber,
+                                    episodes: seasonEpisodes,
+                                    showName: widget.details.displayTitle,
+                                    posterPath: widget.details.posterPath,
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          l10n.translate(
+                                            'marked_season_watched',
+                                            {
+                                              'number':
+                                                  '$_selectedSeasonNumber',
+                                            },
+                                          ),
+                                        ),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                }
+                              } catch (_) {
+                                if (context.mounted)
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        l10n.translate(
+                                          'could_not_update_history',
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                              } finally {
+                                if (mounted)
+                                  setState(() => _updatingSeason = false);
+                              }
+                            },
                       icon: Icon(
                         isSeasonFullyWatched
                             ? Icons.remove_done_rounded
@@ -2129,25 +2157,27 @@ class _TvSeasonAccordionState extends ConsumerState<_TvSeasonAccordion> {
                     Checkbox(
                       value: isWatched,
                       activeColor: theme.colorScheme.primary,
-                      onChanged: (val) async {
-                        if (val == true) {
-                          Haptics.episodeProgress();
-                          await controller.markEpisodeWatched(
-                            showId: widget.tvId,
-                            seasonNumber: ep.seasonNumber,
-                            episodeNumber: ep.episodeNumber,
-                            showName: widget.details.displayTitle,
-                            posterPath: widget.details.posterPath,
-                          );
-                        } else {
-                          Haptics.selection();
-                          await controller.unmarkEpisodeWatched(
-                            showId: widget.tvId,
-                            seasonNumber: ep.seasonNumber,
-                            episodeNumber: ep.episodeNumber,
-                          );
-                        }
-                      },
+                      onChanged: _updatingSeason
+                          ? null
+                          : (val) async {
+                              if (val == true) {
+                                Haptics.episodeProgress();
+                                await controller.markEpisodeWatched(
+                                  showId: widget.tvId,
+                                  seasonNumber: ep.seasonNumber,
+                                  episodeNumber: ep.episodeNumber,
+                                  showName: widget.details.displayTitle,
+                                  posterPath: widget.details.posterPath,
+                                );
+                              } else {
+                                Haptics.selection();
+                                await controller.unmarkEpisodeWatched(
+                                  showId: widget.tvId,
+                                  seasonNumber: ep.seasonNumber,
+                                  episodeNumber: ep.episodeNumber,
+                                );
+                              }
+                            },
                     ),
                   ],
                 );

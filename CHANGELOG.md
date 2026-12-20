@@ -1,5 +1,11 @@
 # CineTrekker Android — Engineering Changelog
 
+## Unreleased — Profile covers and episode tracking
+
+### Fixed
+- Replace the profile poster with a selectable landscape cover and refresh Continue Watching card styling.
+- Persist season unmarks and clear episode progress when removing show tracking.
+
 ## Unreleased — Continue Watching interaction
 
 ### Fixed

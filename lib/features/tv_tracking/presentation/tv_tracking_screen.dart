@@ -12,6 +12,7 @@ import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../../../shared/widgets/app_cached_image.dart';
 import 'tv_tracking_controller.dart';
+import 'confirm_remove_tracking.dart';
 
 class TvTrackingScreen extends ConsumerStatefulWidget {
   const TvTrackingScreen({super.key});
@@ -194,9 +195,12 @@ class _TvTrackingScreenState extends ConsumerState<TvTrackingScreen> {
                   child: _FollowedShowTile(
                     show: show,
                     onTap: () => context.push('/details/tv/${show.showId}'),
-                    onUnfollow: () => ref
-                        .read(tvTrackingControllerProvider.notifier)
-                        .unfollowShow(showId: show.showId),
+                    onUnfollow: () async {
+                      if (!await confirmRemoveTracking(context, l10n)) return;
+                      if (!context.mounted) return;
+                      await ref.read(tvTrackingControllerProvider.notifier)
+                          .unfollowShow(showId: show.showId);
+                    },
                   ),
                 ),
               ),

@@ -28,6 +28,23 @@ class UserLibraryRepository {
   Future<void> flushMutationQueue() => _flushMutationQueue();
 
   Future<void>? _flushFuture;
+  Future<void> _episodeWrites = Future<void>.value();
+
+  Future<void> _runEpisodeWrite(Future<void> Function() action) {
+    final result = _episodeWrites.then((_) => action());
+    _episodeWrites = result.catchError((Object _) {});
+    return result;
+  }
+
+  Future<bool> _hasPendingEpisodeWrites() async {
+    final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
+    return pending.any((m) => const {
+      OfflineMutationType.markEpisodeWatched,
+      OfflineMutationType.unmarkEpisodeWatched,
+      OfflineMutationType.unmarkSeasonWatched,
+      OfflineMutationType.unfollowShow,
+    }.contains(m.type));
+  }
 
   Future<void> _flushMutationQueue() {
     return _flushFuture ??= _flushQueue().whenComplete(() => _flushFuture = null);
@@ -127,10 +144,13 @@ class UserLibraryRepository {
             break;
           case OfflineMutationType.unfollowShow:
             final p = mutation.payload;
-            await _supabaseRestApi.deleteRows('followed_shows', equals: <String, dynamic>{
-              'user_id': _userId,
-              'show_id': p['show_id'],
-            });
+            if (p['clear_progress'] == true) {
+              await _deleteShowTracking(p['show_id'] as int);
+            } else {
+              await _supabaseRestApi.deleteRows('followed_shows', equals: {
+                'user_id': _userId, 'show_id': p['show_id'],
+              });
+            }
             break;
           case OfflineMutationType.markEpisodeWatched:
             final p = mutation.payload;
@@ -143,6 +163,27 @@ class UserLibraryRepository {
               if (p['air_date'] != null) 'air_date': p['air_date'],
               if (p['watched_at'] != null) 'watched_at': p['watched_at'],
             }, onConflict: 'user_id,show_id,season_number,episode_number');
+            if (p['show_name'] != null) {
+              await _supabaseRestApi.upsertRow('followed_shows', {
+                'user_id': _userId, 'show_id': p['show_id'],
+                'show_name': p['show_name'],
+                if (p['poster_path'] != null) 'poster_path': p['poster_path'],
+                'last_watched_season': p['season_number'],
+                'last_watched_episode': p['episode_number'],
+              }, onConflict: 'user_id,show_id');
+            }
+            break;
+          case OfflineMutationType.unmarkSeasonWatched:
+            final p = mutation.payload;
+            await _supabaseRestApi.deleteRows('watched_episodes', equals: {
+              'user_id': _userId, 'show_id': p['show_id'],
+              'season_number': p['season_number'],
+              if (p['episode_number'] != null) 'episode_number': p['episode_number'],
+            });
+            await _supabaseRestApi.updateRows('followed_shows', {
+              'last_watched_season': p['last_watched_season'],
+              'last_watched_episode': p['last_watched_episode'],
+            }, equals: {'user_id': _userId, 'show_id': p['show_id']});
             break;
           case OfflineMutationType.unmarkEpisodeWatched:
             final p = mutation.payload;
@@ -198,7 +239,8 @@ class UserLibraryRepository {
     await _flushMutationQueue();
     final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
     if (pending.any((m) => m.type == OfflineMutationType.addToWatched ||
-        m.type == OfflineMutationType.removeFromWatched)) {
+        m.type == OfflineMutationType.removeFromWatched ||
+        m.type == OfflineMutationType.unfollowShow)) {
       return _localStorage.readList(_watchedCacheKey);
     }
     try {
@@ -474,6 +516,7 @@ class UserLibraryRepository {
   }
 
   Future<List<FollowedShowItem>> getFollowedShows() async {
+    await _episodeWrites;
     if (!_isSignedIn) {
       return _localStorage.readFollowedShows(_guestFollowedShowsKey);
     }
@@ -483,6 +526,7 @@ class UserLibraryRepository {
       OfflineMutationType.unfollowShow,
       OfflineMutationType.markEpisodeWatched,
       OfflineMutationType.unmarkEpisodeWatched,
+      OfflineMutationType.unmarkSeasonWatched,
     }.contains(item.type))) {
       return _localStorage.readFollowedShows(_followedShowsCacheKey);
     }
@@ -500,12 +544,12 @@ class UserLibraryRepository {
       return items;
     } catch (_) {
       final cached = await _localStorage.readFollowedShows(_followedShowsCacheKey);
-      if (cached.isNotEmpty) return cached;
-      return _localStorage.readFollowedShows(_guestFollowedShowsKey);
+      return cached;
     }
   }
 
   Future<List<WatchedEpisodeItem>> getWatchedEpisodes({int? showId}) async {
+    await _episodeWrites;
     if (!_isSignedIn) {
       final list = await _localStorage.readWatchedEpisodes(
         _guestWatchedEpisodesKey,
@@ -518,7 +562,9 @@ class UserLibraryRepository {
     final pending = await OfflineMutationQueue.instance.getQueueForUser(_userId);
     if (pending.any((item) =>
         item.type == OfflineMutationType.markEpisodeWatched ||
-        item.type == OfflineMutationType.unmarkEpisodeWatched)) {
+        item.type == OfflineMutationType.unmarkEpisodeWatched ||
+        item.type == OfflineMutationType.unmarkSeasonWatched ||
+        item.type == OfflineMutationType.unfollowShow)) {
       final list = await _localStorage.readWatchedEpisodes(_watchedEpisodesCacheKey);
       return showId == null
           ? list
@@ -550,9 +596,7 @@ class UserLibraryRepository {
       final list = await _localStorage.readWatchedEpisodes(
         _watchedEpisodesCacheKey,
       );
-      final source = list.isNotEmpty
-          ? list
-          : await _localStorage.readWatchedEpisodes(_guestWatchedEpisodesKey);
+      final source = list;
       if (showId != null) {
         return source.where((ep) => ep.showId == showId).toList(growable: false);
       }
@@ -612,33 +656,67 @@ class UserLibraryRepository {
     }
   }
 
-  Future<void> unfollowShow({required int showId}) async {
-    final current = await _localStorage.readFollowedShows(
-      _followedShowsCacheKey,
+  Future<void> unfollowShow({required int showId}) =>
+      _runEpisodeWrite(() async {
+        if (_isSignedIn) await _flushMutationQueue();
+        final pending = _isSignedIn && await _hasPendingEpisodeWrites();
+        final shows = await _localStorage.readFollowedShows(
+          _followedShowsCacheKey,
+        );
+        await _localStorage.writeFollowedShows(
+          _followedShowsCacheKey,
+          shows.where((s) => s.showId != showId).toList(),
+        );
+        final episodes = await _localStorage.readWatchedEpisodes(
+          _watchedEpisodesCacheKey,
+        );
+        await _localStorage.writeWatchedEpisodes(
+          _watchedEpisodesCacheKey,
+          episodes.where((ep) => ep.showId != showId).toList(),
+        );
+        final watched = await _localStorage.readList(_watchedCacheKey);
+        await _localStorage.writeList(
+          _watchedCacheKey,
+          watched
+              .where(
+                (item) =>
+                    !(item.mediaType == 'tv' &&
+                        item.mediaId == showId &&
+                        item.status == 'watching'),
+              )
+              .toList(),
+        );
+        if (!_isSignedIn) return;
+        try {
+          if (pending) throw StateError('Episode changes are pending.');
+          await _deleteShowTracking(showId);
+        } catch (_) {
+          await OfflineMutationQueue.instance.enqueue(
+            OfflineMutationType.unfollowShow,
+            {'show_id': showId, 'clear_progress': true},
+            userId: _userId,
+          );
+        }
+      });
+
+  Future<void> _deleteShowTracking(int showId) async {
+    await _supabaseRestApi.deleteRows(
+      'watched_episodes',
+      equals: {'user_id': _userId, 'show_id': showId},
     );
-    final next = current
-        .where((s) => s.showId != showId)
-        .toList(growable: false);
-    await _localStorage.writeFollowedShows(_followedShowsCacheKey, next);
-
-    if (!_isSignedIn) {
-      return;
-    }
-
-    try {
-      await _supabaseRestApi.deleteRows(
-        'followed_shows',
-        equals: <String, dynamic>{'user_id': _userId, 'show_id': showId},
-      );
-    } catch (_) {
-      await OfflineMutationQueue.instance.enqueue(
-        OfflineMutationType.unfollowShow,
-        <String, dynamic>{
-          'show_id': showId,
-        },
-        userId: _userId,
-      );
-    }
+    await _supabaseRestApi.deleteRows(
+      'followed_shows',
+      equals: {'user_id': _userId, 'show_id': showId},
+    );
+    await _supabaseRestApi.deleteRows(
+      'user_watched',
+      equals: {
+        'user_id': _userId,
+        'media_id': showId,
+        'media_type': 'tv',
+        'status': 'watching',
+      },
+    );
   }
 
   Future<void> markEpisodeWatched({
@@ -649,7 +727,31 @@ class UserLibraryRepository {
     String? airDate,
     String? showName,
     String? posterPath,
+  }) {
+    return _runEpisodeWrite(
+      () => _markEpisodeWatched(
+        showId: showId,
+        seasonNumber: seasonNumber,
+        episodeNumber: episodeNumber,
+        episodeName: episodeName,
+        airDate: airDate,
+        showName: showName,
+        posterPath: posterPath,
+      ),
+    );
+  }
+
+  Future<void> _markEpisodeWatched({
+    required int showId,
+    required int seasonNumber,
+    required int episodeNumber,
+    String? episodeName,
+    String? airDate,
+    String? showName,
+    String? posterPath,
   }) async {
+    if (_isSignedIn) await _flushMutationQueue();
+    final pending = _isSignedIn && await _hasPendingEpisodeWrites();
     final validatedEpisodeName = _normalizeEpisodeName(episodeName);
     final watchedAtIso = DateTime.now().toIso8601String();
     final epItem = WatchedEpisodeItem(
@@ -699,14 +801,21 @@ class UserLibraryRepository {
     ];
     await _localStorage.writeFollowedShows(_followedShowsCacheKey, nextShows);
 
-    // Also update watched list with watching status
-    await addToWatched(mediaId: showId, mediaType: 'tv', status: 'watching');
+    // Keep existing title ratings and completion status when logging an episode.
+    final watchedTitles = await _localStorage.readList(_watchedCacheKey);
+    if (!watchedTitles.any((item) => item.mediaType == 'tv' && item.mediaId == showId)) {
+      await addToWatched(
+        mediaId: showId, mediaType: 'tv', status: 'watching',
+        title: showName, posterPath: posterPath,
+      );
+    }
 
     if (!_isSignedIn) {
       return;
     }
 
     try {
+      if (pending) throw StateError('Episode changes are pending.');
       await _supabaseRestApi.upsertRow('watched_episodes', <String, dynamic>{
         'user_id': _userId,
         'show_id': showId,
@@ -733,8 +842,11 @@ class UserLibraryRepository {
           'show_id': showId,
           'season_number': seasonNumber,
           'episode_number': episodeNumber,
-          if (validatedEpisodeName != null) 'episode_name': validatedEpisodeName,
+          if (validatedEpisodeName != null)
+            'episode_name': validatedEpisodeName,
           if (airDate != null) 'air_date': airDate,
+          if (showName != null && showName.trim().isNotEmpty) 'show_name': showName.trim(),
+          if (posterPath != null) 'poster_path': posterPath,
           'watched_at': watchedAtIso,
         },
         userId: _userId,
@@ -792,57 +904,97 @@ class UserLibraryRepository {
     required int showId,
     required int seasonNumber,
     required int episodeNumber,
-  }) async {
-    final currentEps = await _localStorage.readWatchedEpisodes(
-      _watchedEpisodesCacheKey,
-    );
-    final nextEps = currentEps
-        .where(
-          (ep) =>
-              !(ep.showId == showId &&
-                  ep.seasonNumber == seasonNumber &&
-                  ep.episodeNumber == episodeNumber),
-        )
-        .toList(growable: false);
-    await _localStorage.writeWatchedEpisodes(_watchedEpisodesCacheKey, nextEps);
-
-    if (!_isSignedIn) {
-      return;
-    }
-
-    try {
-      await _supabaseRestApi.deleteRows(
-        'watched_episodes',
-        equals: <String, dynamic>{
-          'user_id': _userId,
-          'show_id': showId,
-          'season_number': seasonNumber,
-          'episode_number': episodeNumber,
-        },
-      );
-    } catch (_) {
-      await OfflineMutationQueue.instance.enqueue(
-        OfflineMutationType.unmarkEpisodeWatched,
-        <String, dynamic>{
-          'show_id': showId,
-          'season_number': seasonNumber,
-          'episode_number': episodeNumber,
-        },
-        userId: _userId,
-      );
-    }
-  }
+  }) => _runEpisodeWrite(
+    () => _removeWatchedEpisodes(
+      showId: showId,
+      seasonNumber: seasonNumber,
+      episodeNumber: episodeNumber,
+    ),
+  );
 
   Future<void> removeSeasonWatched({
     required int showId,
     required int seasonNumber,
     required List<int> episodeNumbers,
+  }) => _runEpisodeWrite(
+    () => _removeWatchedEpisodes(showId: showId, seasonNumber: seasonNumber),
+  );
+
+  Future<void> _removeWatchedEpisodes({
+    required int showId,
+    required int seasonNumber,
+    int? episodeNumber,
   }) async {
-    for (final epNum in episodeNumbers) {
-      await removeEpisodeWatched(
-        showId: showId,
-        seasonNumber: seasonNumber,
-        episodeNumber: epNum,
+    if (_isSignedIn) await _flushMutationQueue();
+    final pending = _isSignedIn && await _hasPendingEpisodeWrites();
+    final current = await _localStorage.readWatchedEpisodes(
+      _watchedEpisodesCacheKey,
+    );
+    final remaining = current
+        .where(
+          (ep) =>
+              !(ep.showId == showId &&
+                  ep.seasonNumber == seasonNumber &&
+                  (episodeNumber == null || ep.episodeNumber == episodeNumber)),
+        )
+        .toList();
+    await _localStorage.writeWatchedEpisodes(
+      _watchedEpisodesCacheKey,
+      remaining,
+    );
+
+    final progress = remaining.where((ep) => ep.showId == showId).toList()
+      ..sort((a, b) {
+        final season = b.seasonNumber.compareTo(a.seasonNumber);
+        return season != 0
+            ? season
+            : b.episodeNumber.compareTo(a.episodeNumber);
+      });
+    final last = progress.firstOrNull;
+    final shows = await _localStorage.readFollowedShows(_followedShowsCacheKey);
+    await _localStorage.writeFollowedShows(_followedShowsCacheKey, [
+      for (final show in shows)
+        if (show.showId == showId)
+          FollowedShowItem.fromJson({
+            ...show.toJson(),
+            'last_watched_season': last?.seasonNumber,
+            'last_watched_episode': last?.episodeNumber,
+          })
+        else
+          show,
+    ]);
+    if (!_isSignedIn) return;
+    final payload = <String, dynamic>{
+      'show_id': showId,
+      'season_number': seasonNumber,
+      if (episodeNumber != null) 'episode_number': episodeNumber,
+      'last_watched_season': last?.seasonNumber,
+      'last_watched_episode': last?.episodeNumber,
+    };
+    try {
+      if (pending) throw StateError('Episode changes are pending.');
+      await _supabaseRestApi.deleteRows(
+        'watched_episodes',
+        equals: {
+          'user_id': _userId,
+          'show_id': showId,
+          'season_number': seasonNumber,
+          if (episodeNumber != null) 'episode_number': episodeNumber,
+        },
+      );
+      await _supabaseRestApi.updateRows(
+        'followed_shows',
+        {
+          'last_watched_season': last?.seasonNumber,
+          'last_watched_episode': last?.episodeNumber,
+        },
+        equals: {'user_id': _userId, 'show_id': showId},
+      );
+    } catch (_) {
+      await OfflineMutationQueue.instance.enqueue(
+        OfflineMutationType.unmarkSeasonWatched,
+        payload,
+        userId: _userId,
       );
     }
   }

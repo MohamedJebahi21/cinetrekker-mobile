@@ -10,6 +10,7 @@ enum OfflineMutationType {
   unfollowShow,
   markEpisodeWatched,
   unmarkEpisodeWatched,
+  unmarkSeasonWatched,
 }
 
 class OfflineMutation {

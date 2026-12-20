@@ -1,12 +1,16 @@
 # CineTrekker — Project Context & System State
 
+## Profile covers and episode removal
+
+Profile covers can be selected from trending or searched titles. Removing show tracking clears its episode progress after confirmation. Season unmarking updates local and remote history in a single operation, with queued replay when offline. Continue Watching uses the app theme and landscape cards.
+
 ## Continue Watching interaction
 
 Marking an episode updates its card without reloading the Home catalog. Changes to the set of resumable shows update only the Continue Watching rail.
 
 ## Search, viewing and profile follow-up
 
-Search recognizes supported English mood and genre phrases and uses TMDB discovery or trending endpoints. Mood results use genre and rating approximations. Continue Watching can mark the next aired episode, and Home hydrates recent titles from TMDB. Profiles support a selected library poster using the featured_media_key column. The corresponding Supabase migration has been applied.
+Search recognizes supported English mood and genre phrases and uses TMDB discovery or trending endpoints. Mood results use genre and rating approximations. Continue Watching can mark the next aired episode, and Home hydrates recent titles from TMDB. Profiles use a selected landscape cover from movie or TV artwork, stored through the existing featured_media_key column.
 
 ## Catalog and Continue Watching follow-up
 

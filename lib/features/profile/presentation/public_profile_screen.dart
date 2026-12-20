@@ -14,7 +14,7 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/models/media_models.dart';
 import '../../watchlist/data/user_library_repository.dart';
 import '../data/profile_repository.dart';
-import 'featured_profile_poster.dart';
+import 'profile_cover_picker.dart';
 import '../../social/data/social_repository.dart';
 import '../../../shared/widgets/app_cached_image.dart';
 import '../../../shared/widgets/screenroom_widgets.dart';
@@ -266,7 +266,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: const ScreenroomProfileCover(),
+              child: ProfileCover(mediaKey: profile.featuredMediaKey),
             ),
             const SizedBox(height: 16),
             Row(
@@ -304,10 +304,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 ),
               ),
             ),
-                if (profile.featuredMediaKey != null) ...[
-                  const SizedBox(width: 12),
-                  FeaturedProfilePoster(mediaKey: profile.featuredMediaKey!),
-                ],
+
               ],
             ),
             const SizedBox(height: 14),

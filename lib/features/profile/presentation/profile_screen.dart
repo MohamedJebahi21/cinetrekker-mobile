@@ -4,15 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/models/media_models.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_error_card.dart';
 import '../../../shared/widgets/screenroom_widgets.dart';
-import '../../watchlist/presentation/watchlist_controller.dart';
 import '../../../shared/widgets/bouncy_pressable.dart';
 import '../data/profile_repository.dart';
 import 'profile_controller.dart';
-import 'featured_profile_poster.dart';
+import 'profile_cover_picker.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -30,7 +28,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _showStats = true;
   bool _allowRecommendations = true;
   String? _syncedProfileSignature;
-  String? _featuredMediaKey;
+  String? _coverMediaKey;
   bool _saving = false;
 
   @override
@@ -56,7 +54,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _showWatchlist = true;
       _showStats = true;
       _allowRecommendations = true;
-      _featuredMediaKey = null;
+      _coverMediaKey = null;
       _syncedProfileSignature = null;
       return;
     }
@@ -69,7 +67,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (signature == _syncedProfileSignature) return;
     _displayNameController.text = profile.displayName ?? '';
     _bioController.text = profile.bio ?? '';
-    _featuredMediaKey = profile.featuredMediaKey;
+    _coverMediaKey = profile.featuredMediaKey;
     _isPublic = profile.isPublic;
     _showWatchlist = profile.showWatchlist;
     _showStats = profile.showStats;
@@ -86,14 +84,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
-    final watched = ref.watch(watchlistControllerProvider).watched;
-    final coverPath = watched
-        .where((item) => item.backdropPath != null)
-        .firstOrNull
-        ?.backdropPath;
-    final coverUrl = coverPath == null
-        ? null
-        : 'https://image.tmdb.org/t/p/w780' + coverPath;
 
     final watchedCount = state.watchedCount;
     String levelName = 'Casual Viewer';
@@ -165,7 +155,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ScreenroomProfileCover(imageUrl: coverUrl),
+                      ProfileCover(mediaKey: _coverMediaKey),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                         child: Column(
@@ -203,13 +193,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     ),
                                   ),
                                 ),
-                                if (state.profile?.featuredMediaKey != null) ...[
-                                  const SizedBox(width: 12),
-                                  Transform.translate(
-                                    offset: const Offset(0, -24),
-                                    child: FeaturedProfilePoster(mediaKey: state.profile!.featuredMediaKey!),
-                                  ),
-                                ],
+
                               ],
                             ),
                             Text(
@@ -468,20 +452,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () async {
-                          final library = ref.read(watchlistControllerProvider);
-                          final choices = <String, UserMediaItem?>{
-                            for (final key in state.favorites)
-                              if (key.startsWith('movie:') || key.startsWith('tv:')) key: null,
-                            for (final item in [...library.watched, ...library.watchlist])
-                              ProfileRepository.favoriteKey(item.mediaType, item.mediaId): item,
-                          };
-                          final selected = await chooseFeaturedPoster(context, choices, l10n);
+                          final selected = await chooseProfileCover(context, _coverMediaKey);
                           if (mounted && selected != null) {
-                            setState(() => _featuredMediaKey = selected.isEmpty ? null : selected);
+                            setState(() => _coverMediaKey = selected.isEmpty ? null : selected);
                           }
                         },
-                        icon: const Icon(Icons.local_movies_outlined),
-                        label: Text(l10n.translate(_featuredMediaKey == null ? 'choose_profile_poster' : 'change_profile_poster')),
+                        icon: const Icon(Icons.panorama_outlined),
+                        label: Text(l10n.translate(_coverMediaKey == null ? 'choose_profile_cover' : 'change_profile_cover')),
                       ),
                       const SizedBox(height: 12),
                       SwitchListTile.adaptive(
@@ -520,7 +497,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 showWatchlist: _showWatchlist,
                                 showStats: _showStats,
                                 allowRecommendations: _allowRecommendations,
-                                featuredMediaKey: _featuredMediaKey,
+                                featuredMediaKey: _coverMediaKey,
                               );
                               if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(l10n.translate('profile_updated'))),

@@ -150,13 +150,17 @@ Refer to `docs/supabase_rls.md` and `docs/supabase_rls_apply.sql` for the author
 
 The detail page reads the personal rating from the watched library state. Both the watched dialog and review editor write through the library controller. Review submissions include the current rating, and the library repository attempts to synchronize existing review ratings after a watched record is saved. The watched record remains authoritative for the current user's editor. Pending library mutations retain the local cached list until they have been replayed. Favorite keys not present in the library are resolved through the shared metadata service for display.
 
+### Episode removal and tracking
+
+Episode writes are serialized in the library repository. Season removal updates the local cache and deletes the season remotely in one operation. Removing tracking clears the show’s episode progress after confirmation. Failed remote operations are queued for replay.
+
 ### Home and TV progress updates
 
 The Home controller listens to TV tracking changes and reconciles the Continue Watching rail in memory. Episode lookups observe only the progress of their own show. Catalog data remains in place during an episode update.
 
 ### Search discovery and featured profiles
 
-Search maps recognized mood and genre terms to TMDB discovery or trending queries. Continue Watching resolves the next aired episode from TMDB season metadata. Profile edits persist the selected library poster through the featured_media_key column.
+Search maps recognized mood and genre terms to TMDB discovery or trending queries. Continue Watching resolves the next aired episode from TMDB season metadata. Profile edits persist the selected landscape cover title through the featured_media_key column. The title backdrop is resolved for private and public profiles.
 
 ## 4. Routing & Shell Architecture
 
