@@ -1,6 +1,6 @@
 # CineTrekker Google Play Console Handoff
 
-> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.8](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.8). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
+> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.9](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
 
 
 **Package:** `com.cinetrekker.android`
@@ -10,7 +10,7 @@
 
 ## Agent handoff update (2026-10-31)
 
-The latest published release is v1.1.8 (Build 11), with public APK, AAB, and unsigned IPA assets. Users on v1.1.7 can update in place. The v1.1.6 APK used Android's debug certificate, so those users must uninstall it before installing v1.1.8; device-only data may be lost. The iOS IPA is downloadable but is not directly installable without signing. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
+The latest release version is v1.1.9 (Build 12), with public APK, AAB, and unsigned IPA assets. Users on v1.1.7 and v1.1.8 can update in place. The v1.1.6 APK used Android's debug certificate, so those users must uninstall it before installing v1.1.9; device-only data may be lost. The iOS IPA is downloadable but is not directly installable without signing. Current deletion controls do not delete the Supabase Auth identity. Test Android notification behavior, timezone/boot handling, native sharing, export contents, and deletion behavior on devices; no physical-device result is implied by CI.
 
 ## Historical v1.1.5 GitHub build
 

@@ -1,51 +1,53 @@
 # CineTrekker Android — Engineering Changelog
 
-## Unreleased — Profile covers and episode tracking
+## v1.1.9 — 2026-12-21
 
-### Fixed
+### Profile covers and episode tracking
+
+#### Fixed
 - Replace the profile poster with a selectable landscape cover and refresh Continue Watching card styling.
 - Persist season unmarks and clear episode progress when removing show tracking.
 
-## Unreleased — Continue Watching interaction
+### Continue Watching interaction
 
-### Fixed
+#### Fixed
 - Marking the next episode watched no longer reloads the Home catalog.
 
-## Unreleased — Search, viewing and profile
+### Search, viewing and profile
 
-### Fixed
+#### Fixed
 - Search mood and genre terms through TMDB discovery, with a title-search option.
 - Enrich recently watched entries with title artwork and add a next-episode watched action.
-- Remove the CineQuests banner from Home. Save profile edits using supported profile fields and allow a featured poster from the library.
+- Remove the CineQuests banner from Home. Save profile edits using supported profile fields.
 
-## Unreleased — Catalog and Continue Watching
+### Catalog and Continue Watching
 
-### Fixed
+#### Fixed
 - Refresh the home library repository when the signed-in user changes and retain resumable shows when title metadata is unavailable.
 - Add separate popular movie and TV rails linking to paginated Discover, with broader year filtering and duplicate suppression.
 
-## Unreleased — Responsive layout fixes
+### Responsive layout fixes
 
-### Fixed
+#### Fixed
 - Size catalog and library grid cells for artwork and scaled text, including Genres, Discover, Search and Trending.
 - Allow headings, controls and action groups to wrap on narrow screens and with larger text.
 - Adjust Home rail and loading layout sizing and add responsive catalog widget tests.
 
-## Unreleased — Catalog browsing
+### Catalog browsing
 
-### Changed
+#### Changed
 - Added a Home link to the full Trending catalog with movie, TV, day and week filters and paginated loading.
 
-## Unreleased — Details and library refinements
+### Details and library refinements
 
-### Changed
+#### Changed
 - Show only streaming subscription providers on detail pages and simplify the embedded trailer sheet.
 - Share a haptic half-point rating selector between watched records and reviews. Save ratings to the watched record and synchronize existing review ratings when online.
 - Restore watched and watchlist metadata on reload, retain pending local changes during sync, and resolve favorites outside the library.
 - Dismiss the watched story prompt automatically and open its share card from the detail page context.
 - Preserve Discover filters when loading subsequent pages and expose an explicit load-more action.
 
-## Unreleased — Screenroom design refresh
+### Screenroom design refresh
 
 ### Additional screen refinements
 - Reviews now show a localized retry state after a load failure and avoid displaying the empty-review message at the same time. The local preview’s Supabase configuration was aligned with the connected CineTrekker project.
@@ -55,13 +57,13 @@
 - Refined account branding, settings sections, activity panels, tracking headings, policy pages, achievement progress and annual recap styling.
 - Flutter tests passed with 82 tests. Dart analysis still reports the existing type error in `remote_notification_service.dart:246`. Device visual review remains pending.
 
-### Changed
+#### Changed
 - Updated the shared theme and navigation, introduced artwork-led Home and Discover layouts, and refined library, detail and profile presentation.
 - Added localized labels for the featured artwork actions. Device visual verification remains pending.
 
-## Unreleased — Android audit follow-up
+### Android audit follow-up
 
-### Changed
+#### Changed
 - Trailer playback now uses an embedded YouTube player with in-app main-frame network/embed errors, accessible labeling, fullscreen support, lifecycle pause behavior, and an optional user-initiated YouTube app action; subresource failures no longer replace the player.
 - Episode reminders now request notification access, check exact-alarm access, fall back to inexact scheduling, expose scheduling outcomes, refresh when the app resumes, and preserve notification routes until GoRouter is ready. Removed the restricted `USE_EXACT_ALARM` manifest permission.
 - Password recovery now sends a Supabase PKCE challenge and state in its callback, exchanges a one-time authorization code, and rejects bearer tokens from callback URLs. OAuth remains PKCE-only.
@@ -92,6 +94,10 @@
 - Physical Android tests remain pending: no device is connected, `emulator.exe` exits with Windows status `-1073741515` (DLL load failure), and the saved AVD profiles' Android 33/35 system images are absent. The asset association needs deployment before Android host verification. No macOS/Xcode validation was run in this pass.
 - Verification on 2026-12-17 after all latest changes: whole-project analysis passed with 55 informational notices, all 81 tests passed, the focused six-language localization test passed, and `flutter build apk --debug --no-pub` passed with Flutter dependency validation enabled. Flutter emitted upcoming Gradle/AGP/KGP support warnings. Supabase live-schema verification remains unavailable in this runtime.
 - The latest incremental Settings/public-profile/Home/curated-page localization and error-sanitization changes are not yet covered by a passing Flutter test: Dart formatting completed, while targeted analysis showed nine informational notices and no errors/warnings before Dart exited 1 on an access-denied analytics-log update; the focused error/localization files showed two informational notices and no errors/warnings. A focused `flutter test` run for the error and localization suites stalled for over 35 seconds without output and was stopped. The successful 81-test/full-analyze/debug-build results above predate these incremental changes.
+
+### Verification
+
+- Flutter analysis passed with informational notices and all 133 tests passed. The iOS CI formatting check passes locally.
 
 ## v1.1.8 — Published 2026-12-14
 

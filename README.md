@@ -22,20 +22,20 @@
 
 ## ⬇️ Download the latest release
 
-**CineTrekker v1.1.8** (Build 11) fixes the Android launcher icon and provides updated Android and iOS release artifacts. Android users can install the APK directly. The iOS IPA is an unsigned download and must be signed before it can be installed on an iPhone.
+**CineTrekker v1.1.9** (Build 12) adds searchable profile cover artwork, improves Continue Watching cards, and fixes episode unmarking and tracking removal. It also includes updated search, library and profile screens. Android users can install the APK directly. The iOS IPA is unsigned and requires signing before installation.
 
 <div align="center">
 
-[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.8-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.8/cinetrekker-v1.1.8.apk)
-[![Download unsigned iOS IPA](https://img.shields.io/badge/Download%20unsigned%20iOS%20IPA-v1.1.8-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.8/cinetrekker-v1.1.8-unsigned.ipa)
+[![Download APK](https://img.shields.io/badge/Download%20APK-v1.1.9-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.9/cinetrekker-v1.1.9.apk)
+[![Download unsigned iOS IPA](https://img.shields.io/badge/Download%20unsigned%20iOS%20IPA-v1.1.9-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/download/v1.1.9/cinetrekker-v1.1.9-unsigned.ipa)
 
-[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.8) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases)
+[**View release notes and all downloads**](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9) · [All releases](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases)
 
 </div>
 
 To install the APK, allow **Install unknown apps** for your browser or file manager when Android prompts you, then open the downloaded APK. The app requires **Android 7.0 (API 24)** or higher. On Android 13+, grant notification permission in Settings to receive episode reminders.
 
-**Upgrading from v1.1.6:** That APK was signed with Android's debug certificate, while v1.1.7 and later use CineTrekker's release certificate. Android cannot install v1.1.8 over v1.1.6, so uninstall the old app first. Uninstalling removes data stored only on the device; account data synced to CineTrekker remains available after you sign in again. Users on v1.1.7 can update directly to v1.1.8.
+**Upgrading:** Users on v1.1.7 or v1.1.8 can update in place. The v1.1.6 APK used a different certificate, so users on that version must uninstall it first. Uninstalling removes device-only data. Synced account data remains available after signing in again.
 
 The unsigned IPA is downloadable by anyone, but iOS will not install it until it is signed with a valid identity and provisioning profile.
 
@@ -47,13 +47,13 @@ The unsigned IPA is downloadable by anyone, but iOS will not install it until it
 |---|---|
 | 🎬 **Movie & TV Discovery** | Browse trending, top-rated, and upcoming titles powered by TMDB |
 | 📋 **Watchlist Management** | Save movies and TV shows to your personal watchlist |
-| 📺 **TV Season Tracking** | Track watched episodes season by season |
+| 📺 **TV Season Tracking** | Track watched episodes season by season and mark the next episode from Home |
 | 🔔 **Native Episode Notifications** | Schedule OS notifications for upcoming episodes, with delivery-time controls, quiet hours, reboot restoration, and tap-to-open show details |
 | 🔄 **In-App Update Checker** | Check GitHub Releases and open the latest download page from Settings |
 | 🎭 **People Profiles** | Explore cast and crew filmographies |
 | 📦 **Collections** | Browse official movie collections (e.g. Marvel, DC, Bond) |
 | 🏆 **Achievements** | Unlock cinematic achievements as you track your viewing |
-| 🔍 **Intelligent Search** | Search movies, TV shows, and people in real time |
+| 🔍 **Intelligent Search** | Search movies, TV shows, people, moods and genres |
 | 📡 **Where to Watch** | See streaming availability with provider logos via JustWatch |
 | 🌙 **Dark / Light / AMOLED** | Three system-aware themes with Material You design |
 | 🌍 **Region Aware** | Content filtered by your streaming region |

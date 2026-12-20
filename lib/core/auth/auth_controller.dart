@@ -18,11 +18,8 @@ final authControllerProvider =
     );
 
 class AuthRequestFailure extends StateError {
-  AuthRequestFailure({
-    required String message,
-    this.statusCode,
-    this.errorCode,
-  }) : super(message);
+  AuthRequestFailure({required String message, this.statusCode, this.errorCode})
+    : super(message);
 
   final int? statusCode;
   final String? errorCode;
@@ -87,7 +84,9 @@ class AuthController extends AsyncNotifier<CineTrekkerAuthSession?> {
       if (decoded is! Map) {
         throw const FormatException('Stored session is not an object.');
       }
-      session = CineTrekkerAuthSession.fromJson(decoded.cast<String, dynamic>());
+      session = CineTrekkerAuthSession.fromJson(
+        decoded.cast<String, dynamic>(),
+      );
     } catch (_) {
       await _storage.delete(key: AppConstants.authSessionStorageKey);
       return null;
@@ -456,7 +455,8 @@ class AuthController extends AsyncNotifier<CineTrekkerAuthSession?> {
       throw AuthRequestFailure(
         statusCode: error.response?.statusCode,
         errorCode: errorCode?.toString(),
-        message: message?.toString() ??
+        message:
+            message?.toString() ??
             error.message ??
             'Authentication request failed.',
       );
