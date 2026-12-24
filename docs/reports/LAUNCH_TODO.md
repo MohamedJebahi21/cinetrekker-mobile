@@ -1,6 +1,6 @@
 # CineTrekker Android Google Play Launch Checklist
 
-> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.9](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
+> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.9](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9). For current install/download links, use the [README](../../README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
 
 
 **Package:** `com.cinetrekker.android`  
@@ -23,7 +23,7 @@
 | Done | Signed release App Bundle | `build/app/outputs/bundle/release/app-release.aab` exists; SHA-256 is `FF52A1DBF4DD9A3EA058CE097E4D7486DC4F94287C7BE3BFE8BCE531D78EDB67`. |
 | Done | Privacy policy | In-app policy includes the canonical URL `https://cinetrekker.vercel.app/privacy`. |
 | Done | Android branding | Branded launcher resource is installed and referenced by the manifest. |
-| Done | Play Console handoff | `PLAY_CONSOLE_HANDOFF.md` contains listing copy, Data Safety preparation, asset notes, and official references. |
+| Done | Play Console handoff | `docs/reports/PLAY_CONSOLE_HANDOFF.md` contains listing copy, Data Safety preparation, asset notes, and official references. |
 | Done | Play graphics | `play-store/play-icon-512.png` and `play-store/feature-graphic-1024x500.png` are available. |
 
 ## Required before production release

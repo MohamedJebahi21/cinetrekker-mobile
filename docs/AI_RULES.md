@@ -8,12 +8,12 @@ The repository is the ultimate and sole source of truth.
 
 ## 2. Mandatory Context Loading
 Before starting any non-trivial implementation, debugging, or refactoring task, you MUST read the following foundational documents in order:
-1. `AI_RULES.md` (this file)
-2. `PROJECT_CONTEXT.md` (current state, tech stack, feature status, project map)
-3. `ARCHITECTURE.md` (system layers, data flows, offline architecture, state flow)
-4. `DEFINITION_OF_DONE.md` (quality gates, verification checklists, standards)
+1. `docs/AI_RULES.md` (this file)
+2. `docs/PROJECT_CONTEXT.md` (current state, tech stack, feature status, project map)
+3. `docs/ARCHITECTURE.md` (system layers, data flows, offline architecture, state flow)
+4. `docs/DEFINITION_OF_DONE.md` (quality gates, verification checklists, standards)
 
-Then, inspect the primary and supporting source files for the feature as indexed in the Project Map in `PROJECT_CONTEXT.md`.
+Then, inspect the primary and supporting source files for the feature as indexed in the Project Map in `docs/PROJECT_CONTEXT.md`.
 
 ## 3. Mandatory Engineering Workflow
 Every task must strictly proceed through the 7 engineering stages:
@@ -26,11 +26,11 @@ UNDERSTAND ──> INVESTIGATE ──> PLAN ──> IMPLEMENT ──> TEST ─�
 4. **IMPLEMENT**: Write focused, clean code adhering to existing conventions.
 5. **TEST**: Run automated tests (`flutter test`) and static analysis (`flutter analyze`).
 6. **VERIFY**: Check edge cases, error states, empty states, text scaling (0.85×–1.30×), haptics (`Haptics`), and TalkBack semantics (`AppSemantics`).
-7. **DOCUMENT**: Update `PROJECT_CONTEXT.md`, `CHANGELOG.md`, and `ARCHITECTURE.md` as required.
+7. **DOCUMENT**: Update `docs/PROJECT_CONTEXT.md`, `CHANGELOG.md`, and `docs/ARCHITECTURE.md` as required.
 
 ## 4. No Guessing Principle
 AI agents must NEVER assume or invent:
-- File paths or directory locations (always check `PROJECT_CONTEXT.md` Project Map).
+- File paths or directory locations (always check `docs/PROJECT_CONTEXT.md` Project Map).
 - REST endpoints or backend proxy routes (TMDB proxy is strictly `/api/tmdb-proxy`, feedback is `/api/feedback`, Supabase is `/rest/v1` and `/auth/v1`).
 - Database tables or columns (refer to `docs/supabase_rls.md` and `docs/supabase_rls_apply.sql`).
 - Environment variables (only `CINETREKKER_SUPABASE_URL`, `CINETREKKER_SUPABASE_ANON_KEY`, `CINETREKKER_API_BASE_URL`, and optional `CINETREKKER_SENTRY_DSN`).
@@ -61,7 +61,7 @@ Before creating any new widget, service, helper, provider, or abstraction:
 - Make the smallest correct change that completely solves the problem.
 - Do NOT refactor unrelated files, reformat unchanged code, or rename classes outside the scope.
 - Do NOT replace existing packages or introduce new dependencies without explicit justification.
-- If an unrelated defect or debt is discovered during investigation, document it in `PROJECT_CONTEXT.md` under **Known Issues** rather than modifying it opportunistically.
+- If an unrelated defect or debt is discovered during investigation, document it in `docs/PROJECT_CONTEXT.md` under **Known Issues** rather than modifying it opportunistically.
 
 ## 7. Preserve Existing Functionality
 - Treat existing features, route parameters, offline queue mutations, and tests as critical contracts.
@@ -97,7 +97,7 @@ Before declaring any task complete:
 
 ## 11. Self-Maintaining Documentation Protocol
 After completing ANY meaningful change:
-1. Update `PROJECT_CONTEXT.md` (features, status, known issues, recent changes).
-2. Update `ARCHITECTURE.md` (if component relationships, data flow, or models changed).
+1. Update `docs/PROJECT_CONTEXT.md` (features, status, known issues, recent changes).
+2. Update `docs/ARCHITECTURE.md` (if component relationships, data flow, or models changed).
 3. Record an entry in `CHANGELOG.md` following the standardized format.
 4. Verify all documentation accurately reflects the codebase. Never leave stale claims.

@@ -1,6 +1,6 @@
 # CineTrekker Android Launch-Readiness Report
 
-> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.9](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9). For current install/download links, use the [README](README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
+> **Historical handoff:** This document describes an earlier build and contains superseded local artifact paths, version numbers, and/or test results. The current published release is [CineTrekker v1.1.9](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.9). For current install/download links, use the [README](../../README.md); for v1.1.5 release details and checksums, use the [release page](https://github.com/MohamedJebahi21/cinetrekker-mobile/releases/tag/v1.1.5). Do not rely on historical local build hashes or status statements as evidence for v1.1.5.
 
 
 **Assessment date:** 21 August 2026  
@@ -33,7 +33,7 @@ The app is **ready for Play Console internal testing and owner-led launch prepar
 | Launcher branding | Complete in project | Branded launcher asset is installed as `drawable-nodpi/ic_launcher.png`; the manifest references `@drawable/ic_launcher`. |
 | Play feature graphic | Prepared | `play-store/feature-graphic-1024x500.png` is present at the required 1024×500 dimensions. |
 | Play product icon | Prepared | `play-store/play-icon-512.png` is present at 512×512 pixels. |
-| Play Console handoff | Complete | `PLAY_CONSOLE_HANDOFF.md` contains listing copy, asset notes, Data Safety preparation notes, and official Google references. |
+| Play Console handoff | Complete | `docs/reports/PLAY_CONSOLE_HANDOFF.md` contains listing copy, asset notes, Data Safety preparation notes, and official Google references. |
 
 ## Remaining owner actions before production publication
 
@@ -68,7 +68,7 @@ The app is **ready for Play Console internal testing and owner-led launch prepar
 - Signing configuration: `android/key.properties` — keep private and backed up
 - Store feature graphic: `play-store/feature-graphic-1024x500.png`
 - Play product icon: `play-store/play-icon-512.png`
-- Play handoff: `PLAY_CONSOLE_HANDOFF.md`
+- Play handoff: `docs/reports/PLAY_CONSOLE_HANDOFF.md`
 - Canonical privacy policy: `https://cinetrekker.vercel.app/privacy`
 
 ## Final status
