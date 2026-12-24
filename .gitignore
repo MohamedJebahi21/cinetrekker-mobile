@@ -22,3 +22,14 @@ audit-backup-*/
 .local-bin/
 *.apk
 *.aab
+
+# Personal AI-tool files (AGENTS.md is the one shared instruction file)
+.cursorrules
+.cursor/
+.claude/
+CLAUDE.md
+GEMINI.md
+.github/copilot-instructions.md
+.impeccable.md
+.agents/
+.codex/

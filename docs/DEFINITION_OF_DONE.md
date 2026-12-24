@@ -62,7 +62,7 @@ Any engineering task, bug fix, or feature implementation performed on this repos
   ```
 
 ## 7. Mandatory Documentation Protocol
-- [ ] **`PROJECT_CONTEXT.md`** updated to reflect feature changes, status, or known issues.
-- [ ] **`ARCHITECTURE.md`** updated if data flows, component relationships, or technical constraints were altered.
+- [ ] **`docs/PROJECT_CONTEXT.md`** updated to reflect feature changes, status, or known issues.
+- [ ] **`docs/ARCHITECTURE.md`** updated if data flows, component relationships, or technical constraints were altered.
 - [ ] **`CHANGELOG.md`** updated with a factual, standardized entry under the corresponding date/version.
 - [ ] No documentation contradicts the actual source code.
